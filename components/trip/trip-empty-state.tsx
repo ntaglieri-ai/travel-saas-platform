@@ -1,0 +1,85 @@
+'use client'
+
+import { BedDouble, CalendarRange, Plane, Plus, SquareParking, Ticket } from 'lucide-react'
+import Image from 'next/image'
+import { useState } from 'react'
+import { TripDateBadge, TripDatesDialog } from '@/components/trip-dates'
+import { Button } from '@/components/ui/button'
+import { tripStore, usePersistentStore } from '@/lib/storage'
+
+const HINTS = [
+  { icon: Plane, label: 'Voli e treni' },
+  { icon: BedDouble, label: 'Hotel' },
+  { icon: SquareParking, label: 'Parcheggi' },
+  { icon: Ticket, label: 'Prenotazioni' },
+]
+
+export function TripEmptyState({ onAdd }: { onAdd: () => void }) {
+  const trip = usePersistentStore(tripStore)
+  const [datesOpen, setDatesOpen] = useState(false)
+  const hasDates = Boolean(trip.start && trip.end)
+
+  return (
+    <section className="rise-in flex flex-col overflow-hidden rounded-3xl border bg-card">
+      <div className="relative aspect-[4/3] w-full bg-primary">
+        <Image
+          src="/images/speicherstadt.png"
+          alt="I magazzini in mattoni della Speicherstadt riflessi nel canale all’ora blu"
+          fill
+          priority
+          sizes="(min-width: 672px) 640px, 100vw"
+          className="object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-card via-card/10 to-transparent" aria-hidden="true" />
+      </div>
+
+      <div className="relative -mt-12 flex flex-col items-center gap-6 px-6 pb-10 text-center">
+        <div className="flex flex-col items-center gap-3">
+          <h1 className="font-serif text-6xl leading-none tracking-tight">Amburgo</h1>
+          <p className="max-w-xs font-serif text-lg leading-snug text-muted-foreground italic text-balance">
+            La città dove i canali incontrano il mare del Nord
+          </p>
+        </div>
+
+        {hasDates ? (
+          <TripDateBadge onEdit={() => setDatesOpen(true)} />
+        ) : (
+          <Button
+            onClick={() => setDatesOpen(true)}
+            size="lg"
+            className="h-12 w-full max-w-xs rounded-full text-base"
+          >
+            <CalendarRange aria-hidden="true" />
+            Seleziona le date del viaggio
+          </Button>
+        )}
+
+        <p className="max-w-sm text-sm leading-relaxed text-muted-foreground text-pretty">
+          Inserisci voli, hotel, parcheggi e prenotazioni: li ordiniamo per data e ora, con codici a portata di tocco e
+          indicazioni su Google Maps.
+        </p>
+
+        <ul className="flex flex-wrap justify-center gap-2" aria-label="Cosa puoi inserire">
+          {HINTS.map(({ icon: Icon, label }) => (
+            <li
+              key={label}
+              className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-medium text-muted-foreground"
+            >
+              <Icon className="size-3.5 text-accent" aria-hidden="true" />
+              {label}
+            </li>
+          ))}
+        </ul>
+
+        {hasDates && (
+          <Button onClick={onAdd} size="lg" className="h-12 w-full max-w-xs rounded-full text-base">
+            <Plus aria-hidden="true" />
+            Inserisci Dettagli Viaggio
+          </Button>
+        )}
+      </div>
+
+      <TripDatesDialog open={datesOpen} onOpenChange={setDatesOpen} />
+    </section>
+  )
+}
