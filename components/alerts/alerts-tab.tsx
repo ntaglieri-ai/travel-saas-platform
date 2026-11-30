@@ -1,5 +1,6 @@
 'use client'
 
+import { AgencyContactCard } from '@/components/alerts/agency-contact-card'
 import { LocalTips } from '@/components/alerts/local-tips'
 import { NotificationCard } from '@/components/alerts/notification-card'
 import { PreDepartureChecklist } from '@/components/alerts/pre-departure-checklist'
@@ -17,6 +18,7 @@ export function AlertsTab({ entries }: { entries: TimelineEntry[] }) {
           a date e orari che hai inserito.
         </p>
       </div>
+      <AgencyContactCard />
       <NotificationCard />
       <UpcomingReminders entries={entries} />
       <PreDepartureChecklist />

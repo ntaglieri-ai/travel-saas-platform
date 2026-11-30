@@ -1,13 +1,19 @@
 import { ImageResponse } from 'next/og'
+import { LUXURY_DEFAULT_COLORS } from '@/lib/agency'
 
-export const ICON_NAVY = '#0F172A'
-export const ICON_COPPER = '#D97706'
+export type IconColors = { primaryColor: string; accentColor: string }
+
+const LUXURY_ICON_COLORS: IconColors = {
+  primaryColor: LUXURY_DEFAULT_COLORS.primary,
+  accentColor: LUXURY_DEFAULT_COLORS.accent,
+}
 
 /**
- * Navy tile with a copper anchor inside a fine ring. The emblem stays within the
- * central 60% so Android can crop it into any maskable shape without clipping.
+ * Brand-primary tile with an accent anchor inside a fine ring (navy and copper by default).
+ * The emblem stays within the central 60% so Android can crop it into any maskable shape.
  */
-export function renderAppIcon(size: number) {
+export function renderAppIcon(size: number, colors: IconColors = LUXURY_ICON_COLORS) {
+  const { primaryColor: tile, accentColor: emblem } = colors
   const ring = Math.round(size * 0.6)
   const anchor = Math.round(size * 0.34)
   const ringStroke = Math.max(2, Math.round(size * 0.012))
@@ -21,7 +27,7 @@ export function renderAppIcon(size: number) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: ICON_NAVY,
+          background: tile,
         }}
       >
         <div
@@ -32,7 +38,7 @@ export function renderAppIcon(size: number) {
             alignItems: 'center',
             justifyContent: 'center',
             borderRadius: '50%',
-            border: `${ringStroke}px solid ${ICON_COPPER}`,
+            border: `${ringStroke}px solid ${emblem}`,
           }}
         >
           <svg
@@ -40,7 +46,7 @@ export function renderAppIcon(size: number) {
             height={anchor}
             viewBox="0 0 24 24"
             fill="none"
-            stroke={ICON_COPPER}
+            stroke={emblem}
             strokeWidth={1.6}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -52,6 +58,12 @@ export function renderAppIcon(size: number) {
         </div>
       </div>
     ),
-    { width: size, height: size },
+    {
+      width: size,
+      height: size,
+      // Links carry ?v=<colors>, but the bare /icon-192 the service worker precaches must
+      // not be cached as immutable, or a new brand would never reach it.
+      headers: { 'Cache-Control': 'public, max-age=3600, must-revalidate' },
+    },
   )
 }

@@ -37,25 +37,27 @@
 
 :root {
   color-scheme: light;
-  /* Alabaster, maritime navy, Speicherstadt copper */
+  /* Alabaster, maritime navy, Speicherstadt copper.
+     Primary and accent follow the agency (white-label): `--brand-*` is set inline on <html>
+     by app/layout.tsx from Supabase; the luxury palette is the fallback. */
   --background: #f8fafc;
   --foreground: #0f172a;
   --card: #ffffff;
   --card-foreground: #0f172a;
   --popover: #ffffff;
   --popover-foreground: #0f172a;
-  --primary: #0f172a;
-  --primary-foreground: #f8fafc;
+  --primary: var(--brand-primary, #0f172a);
+  --primary-foreground: var(--brand-primary-foreground, #f8fafc);
   --secondary: #eef2f6;
   --secondary-foreground: #0f172a;
   --muted: #eef2f6;
   --muted-foreground: #5b6578;
-  --accent: #d97706;
-  --accent-foreground: #ffffff;
+  --accent: var(--brand-accent, #d97706);
+  --accent-foreground: var(--brand-accent-foreground, #ffffff);
   --destructive: #b42318;
   --border: #e3e8ef;
   --input: #dde3eb;
-  --ring: #d97706;
+  --ring: var(--brand-accent, #d97706);
   --radius: 0.875rem;
 }
 

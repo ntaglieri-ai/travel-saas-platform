@@ -1,13 +1,16 @@
 'use client'
 
-import { Download, Trash2, Upload } from 'lucide-react'
+import { ArrowUpRight, Download, Palette, Trash2, Upload } from 'lucide-react'
+import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { useAgency } from '@/components/agency-provider'
 import { InstallAppCard } from '@/components/install-app-card'
 import { SyncStatus } from '@/components/sync-status'
 import { TripDatesForm } from '@/components/trip-dates'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { slugify } from '@/lib/agency'
 import { clearAllData, createBackup, itemsStore, parseBackup, restoreBackup, usePersistentStore } from '@/lib/storage'
 
 type SettingsDialogProps = { open: boolean; onOpenChange: (open: boolean) => void }
@@ -28,6 +31,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
 
 function SettingsBody({ onDone }: { onDone: () => void }) {
   const items = usePersistentStore(itemsStore)
+  const agency = useAgency()
   const [confirmReset, setConfirmReset] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -37,7 +41,7 @@ function SettingsBody({ onDone }: { onDone: () => void }) {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `amburgo-backup-${new Date().toISOString().slice(0, 10)}.json`
+    link.download = `${slugify(agency.name)}-backup-${new Date().toISOString().slice(0, 10)}.json`
     document.body.appendChild(link)
     link.click()
     link.remove()
@@ -114,6 +118,27 @@ function SettingsBody({ onDone }: { onDone: () => void }) {
           onChange={importJson}
         />
         <p className="text-xs leading-relaxed text-muted-foreground">L’importazione sostituisce i dati attuali.</p>
+      </section>
+
+      <section className="flex flex-col gap-3 border-t pt-6">
+        <h3 className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">Agenzia</h3>
+        <Link
+          href="/settings"
+          onClick={onDone}
+          className="group flex items-center gap-3 rounded-2xl border bg-card p-4 transition-colors hover:bg-secondary"
+        >
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent/10">
+            <Palette className="size-4 text-accent" aria-hidden="true" />
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="text-sm font-medium">Personalizza il brand</span>
+            <span className="text-xs text-muted-foreground">Nome, logo, colori e telefono di {agency.name}</span>
+          </span>
+          <ArrowUpRight
+            className="ml-auto size-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
+        </Link>
       </section>
 
       <section className="flex flex-col gap-3 border-t pt-6">

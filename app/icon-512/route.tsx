@@ -1,7 +1,6 @@
+import { getAgency } from '@/lib/agency-server'
 import { renderAppIcon } from '@/lib/pwa-icon'
 
-export const dynamic = 'force-static'
-
-export function GET() {
-  return renderAppIcon(512)
+export async function GET() {
+  return renderAppIcon(512, await getAgency())
 }

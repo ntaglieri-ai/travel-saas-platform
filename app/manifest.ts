@@ -1,23 +1,29 @@
 import type { MetadataRoute } from 'next'
+import { brandVersion } from '@/lib/agency'
+import { getAgency } from '@/lib/agency-server'
 
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const agency = await getAgency()
+  // Icons are served as immutable images, so the URL changes with the colors.
+  const v = brandVersion(agency)
+
   return {
-    name: 'Amburgo — Il Mio Viaggio',
-    short_name: 'Amburgo',
-    description: 'Itinerario, prenotazioni e guida personale per il viaggio ad Amburgo',
+    name: `${agency.name} — Il Mio Viaggio`,
+    short_name: agency.name,
+    description: `Itinerario, prenotazioni e guida personale del tuo viaggio con ${agency.name}`,
     lang: 'it',
     start_url: '/',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#0F172A',
-    theme_color: '#0F172A',
+    background_color: agency.primaryColor,
+    theme_color: agency.primaryColor,
     categories: ['travel', 'lifestyle'],
     icons: [
-      { src: '/icon-192', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/icon-512', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/icon-192', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
-      { src: '/icon-512', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: `/icon-192?v=${v}`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: `/icon-512?v=${v}`, sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: `/icon-192?v=${v}`, sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+      { src: `/icon-512?v=${v}`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   }
 }

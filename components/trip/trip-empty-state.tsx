@@ -3,8 +3,10 @@
 import { BedDouble, CalendarRange, Plane, Plus, SquareParking, Ticket } from 'lucide-react'
 import Image from 'next/image'
 import { useState } from 'react'
+import { useAgency } from '@/components/agency-provider'
 import { TripDateBadge, TripDatesDialog } from '@/components/trip-dates'
 import { Button } from '@/components/ui/button'
+import { DEFAULT_AGENCY } from '@/lib/agency'
 import { tripStore, usePersistentStore } from '@/lib/storage'
 
 const HINTS = [
@@ -16,6 +18,7 @@ const HINTS = [
 
 export function TripEmptyState({ onAdd }: { onAdd: () => void }) {
   const trip = usePersistentStore(tripStore)
+  const agency = useAgency()
   const [datesOpen, setDatesOpen] = useState(false)
   const hasDates = Boolean(trip.start && trip.end)
 
@@ -39,6 +42,9 @@ export function TripEmptyState({ onAdd }: { onAdd: () => void }) {
           <p className="max-w-xs font-serif text-lg leading-snug text-muted-foreground italic text-balance">
             La città dove i canali incontrano il mare del Nord
           </p>
+          {agency.name !== DEFAULT_AGENCY.name && (
+            <p className="text-[11px] font-medium tracking-[0.24em] text-accent uppercase">Un viaggio {agency.name}</p>
+          )}
         </div>
 
         {hasDates ? (

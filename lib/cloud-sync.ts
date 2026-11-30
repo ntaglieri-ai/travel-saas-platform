@@ -31,7 +31,7 @@ let client: SupabaseClient | null = null
 function getClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  if (!url || !key) return null
+  if (!url || !key || key.startsWith('INSERISCI')) return null
   client ??= createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
   return client
 }
