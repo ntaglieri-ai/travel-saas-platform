@@ -2,7 +2,7 @@
 
 import { revalidatePath, updateTag } from 'next/cache'
 import { AGENCY_CACHE_TAG, AGENCY_COLUMNS, AGENCY_ID, agencyFromRow, normalizeHex, type Agency, type AgencyRow } from '@/lib/agency'
-import { getServerSupabase } from '@/lib/supabase-server'
+import { createSessionClient } from '@/lib/supabase-session'
 
 export type AgencyInput = {
   name: string
@@ -65,15 +65,19 @@ export async function saveAgency(input: AgencyInput): Promise<SaveAgencyResult> 
     return { ok: false, error: 'Controlla i campi evidenziati.', fieldErrors }
   }
 
-  const supabase = getServerSupabase()
+  const supabase = await createSessionClient()
   if (!supabase) {
     return {
       ok: false,
       error: 'Supabase non è configurato: aggiungi NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local.',
     }
   }
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: 'La sessione è scaduta: accedi di nuovo.' }
 
-  // TODO(auth): the demo agency is fixed and the RLS update policy is open to everyone.
+  // RLS ("Members update own agency") lets the update through only for staff of this agency.
   const { data, error } = await supabase
     .from('agencies')
     .update(row)
@@ -86,7 +90,7 @@ export async function saveAgency(input: AgencyInput): Promise<SaveAgencyResult> 
     return { ok: false, error: `Salvataggio non riuscito: ${error.message}` }
   }
   if (!data) {
-    return { ok: false, error: 'Agenzia non trovata, oppure le policy RLS non consentono la modifica.' }
+    return { ok: false, error: 'Il tuo account non ha i permessi per modificare questa agenzia.' }
   }
 
   // Layout, manifest and icons all read the cached row: expire it, then re-render the tree.

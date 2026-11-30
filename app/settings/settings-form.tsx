@@ -6,6 +6,7 @@ import {
   Check,
   Compass,
   Loader2,
+  LogOut,
   Luggage,
   Phone,
   Plane,
@@ -26,6 +27,7 @@ import { Label } from '@/components/ui/label'
 import { LUXURY_DEFAULT_COLORS, normalizeHex, type Agency } from '@/lib/agency'
 import { contrastRatio, scopedBrandCssVars } from '@/lib/brand-colors'
 import { cn } from '@/lib/utils'
+import { signOut } from '../login/actions'
 import { saveAgency, type AgencyField, type AgencyInput } from './actions'
 
 const ALABASTER = '#F8FAFC'
@@ -48,7 +50,7 @@ const fingerprint = (input: AgencyInput) =>
     input.emergencyPhone.trim(),
   ])
 
-export function SettingsForm({ initialAgency }: { initialAgency: Agency }) {
+export function SettingsForm({ initialAgency, userEmail }: { initialAgency: Agency; userEmail: string }) {
   const router = useRouter()
   const liveAgency = useAgency()
   const setAgency = useSetAgency()
@@ -127,10 +129,22 @@ export function SettingsForm({ initialAgency }: { initialAgency: Agency }) {
             <ArrowLeft className="size-4" aria-hidden="true" />
             Torna al viaggio
           </Link>
-          <p className="flex min-w-0 items-center gap-2">
-            <BrandLogo logoUrl={liveAgency.logoUrl} name={liveAgency.name} className="h-6" />
-            <span className="truncate font-serif text-xl leading-none tracking-tight">{liveAgency.name}</span>
-          </p>
+          <div className="flex min-w-0 items-center gap-3">
+            <p className="flex min-w-0 items-center gap-2">
+              <BrandLogo logoUrl={liveAgency.logoUrl} name={liveAgency.name} className="h-6" />
+              <span className="truncate font-serif text-xl leading-none tracking-tight">{liveAgency.name}</span>
+            </p>
+            <form action={signOut}>
+              <button
+                type="submit"
+                title={userEmail ? `Esci (${userEmail})` : 'Esci'}
+                className="flex size-9 items-center justify-center rounded-full text-primary-foreground/80 transition-colors hover:bg-primary-foreground/10 hover:text-primary-foreground"
+              >
+                <LogOut className="size-4" aria-hidden="true" />
+                <span className="sr-only">Esci{userEmail ? ` (${userEmail})` : ''}</span>
+              </button>
+            </form>
+          </div>
         </div>
       </header>
 
