@@ -6,6 +6,12 @@
 /** Demo agency until Supabase Auth decides which agency a visitor belongs to. */
 export const AGENCY_ID = '11111111-1111-1111-1111-111111111111'
 
+/**
+ * Demo trip synced by the app (row of `public.trips`, matched by slug within the agency).
+ * Overridable per deployment until travellers open their own trip by slug + PIN.
+ */
+export const TRIP_SLUG = process.env.NEXT_PUBLIC_TRIP_SLUG || 'test-viaggio'
+
 /** Cache tag for every read of the `agencies` row (layout, manifest, icons). */
 export const AGENCY_CACHE_TAG = 'agency'
 

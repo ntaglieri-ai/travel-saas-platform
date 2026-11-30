@@ -10,10 +10,14 @@ import {
   normalizeTrip,
   tripStore,
 } from '@/lib/storage'
+import { AGENCY_ID, TRIP_SLUG } from '@/lib/agency'
 import type { TripItem, TripSettings } from '@/lib/trip-data'
 
-const TABLE = 'amburgo_trip'
-const ROW_ID = 'main'
+/**
+ * The trip lives in `public.trips.data` (jsonb). The row itself (agency, slug, PIN, client,
+ * destination) is created by the agency; the app only reads and writes its `data`.
+ */
+const TABLE = 'trips'
 const PENDING_KEY = 'amburgo:sync-pending'
 const PUSH_DELAY_MS = 400
 const POLL_MS = 30_000
@@ -113,11 +117,14 @@ async function push() {
   window.localStorage.setItem(PENDING_KEY, '1')
   setStatus({ state: 'syncing' })
   const updatedAt = new Date().toISOString()
-  const { error } = await supabase
+  const { data: rows, error } = await supabase
     .from(TABLE)
-    .upsert({ id: ROW_ID, data: { ...localSnapshot(), updatedAt }, updated_at: updatedAt }, { onConflict: 'id' })
-  if (error) {
-    console.error('[v0] Supabase upsert failed:', error.message)
+    .update({ data: { ...localSnapshot(), updatedAt } })
+    .eq('agency_id', AGENCY_ID)
+    .eq('slug', TRIP_SLUG)
+    .select('id')
+  if (error || !rows?.length) {
+    console.error('[sync] Supabase update failed:', error?.message ?? `trip "${TRIP_SLUG}" not found`)
     setStatus({ state: 'offline' })
     return
   }
@@ -152,9 +159,14 @@ export async function pull() {
   if (hasPending()) return push()
 
   setStatus({ state: 'syncing' })
-  const { data: row, error } = await supabase.from(TABLE).select('data').eq('id', ROW_ID).maybeSingle()
-  if (error) {
-    console.error('[v0] Supabase read failed:', error.message)
+  const { data: row, error } = await supabase
+    .from(TABLE)
+    .select('data')
+    .eq('agency_id', AGENCY_ID)
+    .eq('slug', TRIP_SLUG)
+    .maybeSingle()
+  if (error || !row) {
+    console.error('[sync] Supabase read failed:', error?.message ?? `trip "${TRIP_SLUG}" not found`)
     setStatus({ state: 'offline' })
     return
   }
@@ -164,10 +176,10 @@ export async function pull() {
   const remote = normalizeCloudData(row?.data)
   const local = localSnapshot()
 
-  // `{}` (no updatedAt) means nobody has saved yet: seed it with this device's data.
+  // No updatedAt means the app has never saved this trip: seed it with this device's data.
   if (!remote.updatedAt) {
     const localHasData = local.items.length > 0 || Boolean(local.trip.start) || Object.keys(local.checklist).length > 0
-    if (localHasData || !row) return push()
+    if (localHasData) return push()
   } else if (!sameContent(remote, local)) {
     applyRemote(remote)
   }
