@@ -14,7 +14,9 @@ import { getServerSupabase } from '@/lib/supabase-server'
 
 async function fetchAgency(id: string): Promise<Agency> {
   const supabase = getServerSupabase()
-  if (!supabase) return DEFAULT_AGENCY
+  // Thrown, not returned: a fallback must never be cached, or adding the env vars
+  // would keep serving the defaults until the cache expires.
+  if (!supabase) throw new Error('Supabase is not configured')
 
   const { data, error } = await supabase.from('agencies').select(AGENCY_COLUMNS).eq('id', id).maybeSingle<AgencyRow>()
   if (error) {
