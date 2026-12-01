@@ -7,6 +7,7 @@ import { createSessionClient } from '@/lib/supabase-session'
 import { Button } from '@/components/ui/button'
 import { signOut } from '../login/actions'
 import { SettingsForm } from './settings-form'
+import { TripLinks, type TripLink } from './trip-links'
 
 export const metadata: Metadata = {
   title: 'Impostazioni White-Label',
@@ -27,8 +28,26 @@ export default async function SettingsPage() {
 
   if (!membership) return <NotAMember email={user.email ?? ''} />
 
-  const agency = await getAgency()
-  return <SettingsForm initialAgency={agency} userEmail={user.email ?? ''} />
+  const [agency, { data: tripRows }] = await Promise.all([
+    getAgency(),
+    supabase
+      .from('trips')
+      .select('id, client_name, destination, access_token')
+      .eq('agency_id', AGENCY_ID)
+      .order('created_at', { ascending: false }),
+  ])
+  const trips: TripLink[] = (tripRows ?? []).map((row) => ({
+    id: row.id,
+    clientName: row.client_name,
+    destination: row.destination,
+    token: row.access_token,
+  }))
+
+  return (
+    <SettingsForm initialAgency={agency} userEmail={user.email ?? ''}>
+      <TripLinks trips={trips} />
+    </SettingsForm>
+  )
 }
 
 function NotAMember({ email }: { email: string }) {

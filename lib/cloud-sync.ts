@@ -10,14 +10,15 @@ import {
   normalizeTrip,
   tripStore,
 } from '@/lib/storage'
-import { AGENCY_ID, TRIP_SLUG } from '@/lib/agency'
+import { readTripToken } from '@/lib/trip-token'
 import type { TripItem, TripSettings } from '@/lib/trip-data'
 
 /**
- * The trip lives in `public.trips.data` (jsonb). The row itself (agency, slug, PIN, client,
- * destination) is created by the agency; the app only reads and writes its `data`.
+ * The trip lives in `public.trips.data` (jsonb). The row itself (agency, client, destination)
+ * is created by the agency; the app only reads and writes its `data`. The table is closed to
+ * the public key: travellers go through two database functions that require the trip's code
+ * from their private link (see `lib/trip-token.ts`).
  */
-const TABLE = 'trips'
 const PENDING_KEY = 'amburgo:sync-pending'
 const PUSH_DELAY_MS = 400
 const POLL_MS = 30_000
@@ -113,18 +114,17 @@ const hasPending = () => window.localStorage.getItem(PENDING_KEY) === '1'
 
 async function push() {
   const supabase = getClient()
-  if (!supabase) return
+  const token = readTripToken()
+  if (!supabase || !token) return
   window.localStorage.setItem(PENDING_KEY, '1')
   setStatus({ state: 'syncing' })
   const updatedAt = new Date().toISOString()
-  const { data: rows, error } = await supabase
-    .from(TABLE)
-    .update({ data: { ...localSnapshot(), updatedAt } })
-    .eq('agency_id', AGENCY_ID)
-    .eq('slug', TRIP_SLUG)
-    .select('id')
-  if (error || !rows?.length) {
-    console.error('[sync] Supabase update failed:', error?.message ?? `trip "${TRIP_SLUG}" not found`)
+  const { data: saved, error } = await supabase.rpc('save_trip_by_token', {
+    p_token: token,
+    p_data: { ...localSnapshot(), updatedAt },
+  })
+  if (error || saved !== true) {
+    console.error('[sync] Supabase update failed:', error?.message ?? 'trip not found for this link')
     setStatus({ state: 'offline' })
     return
   }
@@ -155,25 +155,21 @@ function applyRemote(remote: CloudTripState) {
 
 export async function pull() {
   const supabase = getClient()
-  if (!supabase) return
+  const token = readTripToken()
+  if (!supabase || !token) return
   if (hasPending()) return push()
 
   setStatus({ state: 'syncing' })
-  const { data: row, error } = await supabase
-    .from(TABLE)
-    .select('data')
-    .eq('agency_id', AGENCY_ID)
-    .eq('slug', TRIP_SLUG)
-    .maybeSingle()
-  if (error || !row) {
-    console.error('[sync] Supabase read failed:', error?.message ?? `trip "${TRIP_SLUG}" not found`)
+  const { data: remoteData, error } = await supabase.rpc('get_trip_by_token', { p_token: token })
+  if (error || remoteData === null) {
+    console.error('[sync] Supabase read failed:', error?.message ?? 'trip not found for this link')
     setStatus({ state: 'offline' })
     return
   }
   // A local edit made while the request was in flight wins over what we just read.
   if (hasPending()) return
 
-  const remote = normalizeCloudData(row?.data)
+  const remote = normalizeCloudData(remoteData)
   const local = localSnapshot()
 
   // No updatedAt means the app has never saved this trip: seed it with this device's data.
@@ -186,9 +182,12 @@ export async function pull() {
   setStatus({ state: 'synced', lastSyncedAt: Date.now() })
 }
 
-/** Starts two-way sync with Supabase. Returns a cleanup function. */
+/**
+ * Starts two-way sync with Supabase. Returns a cleanup function. Without a trip link the app
+ * stays local to this phone.
+ */
 export function startCloudSync() {
-  if (!getClient()) {
+  if (!getClient() || !readTripToken()) {
     setStatus({ state: 'disabled' })
     return () => undefined
   }

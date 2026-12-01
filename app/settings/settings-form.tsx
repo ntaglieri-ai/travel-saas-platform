@@ -50,7 +50,14 @@ const fingerprint = (input: AgencyInput) =>
     input.emergencyPhone.trim(),
   ])
 
-export function SettingsForm({ initialAgency, userEmail }: { initialAgency: Agency; userEmail: string }) {
+type SettingsFormProps = {
+  initialAgency: Agency
+  userEmail: string
+  /** Extra sections shown under the form (e.g. the travellers' links). */
+  children?: React.ReactNode
+}
+
+export function SettingsForm({ initialAgency, userEmail, children }: SettingsFormProps) {
   const router = useRouter()
   const liveAgency = useAgency()
   const setAgency = useSetAgency()
@@ -275,6 +282,8 @@ export function SettingsForm({ initialAgency, userEmail }: { initialAgency: Agen
             </div>
           </form>
         </div>
+
+        {children}
       </main>
     </div>
   )
