@@ -14,6 +14,7 @@ import { TripTab } from '@/components/trip/trip-tab'
 import { ITEM_KINDS } from '@/lib/categories'
 import { itemsStore, usePersistentStore } from '@/lib/storage'
 import { buildTimeline } from '@/lib/timeline'
+import { placeName, useTripMeta } from '@/lib/trip-meta'
 import type { CuratedPoi, ItemKind, PoiCategory, PoiItem, ReservationCategory, TripItem } from '@/lib/trip-data'
 
 function itemName(item: TripItem) {
@@ -40,6 +41,7 @@ export function TravelApp() {
   const [exploreView, setExploreView] = useState<ExploreView>('hub')
   const [editor, setEditor] = useState<EditorState>({ kind: 'trasporto', nonce: 0 })
   const items = usePersistentStore(itemsStore)
+  const place = placeName(useTripMeta())
   const entries = buildTimeline(items)
   const myPois = (items || []).filter((item): item is PoiItem => item.kind === 'poi')
 
@@ -115,7 +117,7 @@ export function TravelApp() {
   const handleSchedulePoi = (poi: PoiItem) =>
     scheduleVisit({
       name: poi.name,
-      address: [poi.area, 'Hamburg'].filter(Boolean).join(', '),
+      address: [poi.area, place].filter(Boolean).join(', '),
       notes: poi.notes,
       category: poi.category,
     })

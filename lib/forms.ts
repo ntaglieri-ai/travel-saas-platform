@@ -28,7 +28,7 @@ export const FORM_SECTIONS: Record<ItemKind, FormSection[]> = {
         { name: 'carrier', label: 'Compagnia / Mezzo', type: 'text', placeholder: 'Es. Lufthansa, Deutsche Bahn', half: true },
         { name: 'number', label: 'Numero volo / treno', type: 'text', placeholder: 'Es. LH 1234', half: true, mono: true },
         { name: 'from', label: 'Aeroporto / Stazione di partenza', type: 'text', placeholder: 'Es. Milano Malpensa (MXP)', required: true },
-        { name: 'to', label: 'Aeroporto / Stazione di arrivo', type: 'text', placeholder: 'Es. Amburgo (HAM)', required: true },
+        { name: 'to', label: 'Aeroporto / Stazione di arrivo', type: 'text', placeholder: 'Es. Parigi Charles de Gaulle (CDG)', required: true },
       ],
     },
     {
@@ -51,7 +51,7 @@ export const FORM_SECTIONS: Record<ItemKind, FormSection[]> = {
   hotel: [
     {
       fields: [
-        { name: 'name', label: 'Nome struttura', type: 'text', placeholder: 'Es. Hotel Atlantic Hamburg', required: true },
+        { name: 'name', label: 'Nome struttura', type: 'text', placeholder: 'Es. Hotel Le Bristol', required: true },
         { name: 'address', label: 'Indirizzo completo', type: 'text', placeholder: 'Via, numero, CAP, città' },
       ],
     },
@@ -103,7 +103,7 @@ export const FORM_SECTIONS: Record<ItemKind, FormSection[]> = {
       fields: [
         { name: 'title', label: 'Titolo', type: 'text', placeholder: 'Es. Cena al Fischereihafen', required: true },
         { name: 'category', label: 'Categoria', type: 'choice', options: toOptions(RESERVATION_CATEGORIES) },
-        { name: 'location', label: 'Luogo / Indirizzo', type: 'text', placeholder: 'Es. Große Elbstraße 143, Hamburg' },
+        { name: 'location', label: 'Luogo / Indirizzo', type: 'text', placeholder: 'Es. Via, numero, città' },
       ],
     },
     {

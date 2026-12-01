@@ -10,6 +10,7 @@ import {
   normalizeTrip,
   tripStore,
 } from '@/lib/storage'
+import { EMPTY_TRIP_META, normalizeTripMeta, tripMetaStore } from '@/lib/trip-meta'
 import { readTripToken } from '@/lib/trip-token'
 import type { TripItem, TripSettings } from '@/lib/trip-data'
 
@@ -160,16 +161,21 @@ export async function pull() {
   if (hasPending()) return push()
 
   setStatus({ state: 'syncing' })
-  const { data: remoteData, error } = await supabase.rpc('get_trip_by_token', { p_token: token })
-  if (error || remoteData === null) {
+  const { data: bundle, error } = await supabase.rpc('get_trip_bundle_by_token', { p_token: token })
+  if (error || !isRecord(bundle)) {
     console.error('[sync] Supabase read failed:', error?.message ?? 'trip not found for this link')
     setStatus({ state: 'offline' })
     return
   }
+
+  // The trip card (destination, tagline, cover) is set by the agency: always take the server's.
+  const meta = normalizeTripMeta({ ...bundle, token })
+  if (JSON.stringify(meta) !== JSON.stringify(tripMetaStore.get())) tripMetaStore.set(meta)
+
   // A local edit made while the request was in flight wins over what we just read.
   if (hasPending()) return
 
-  const remote = normalizeCloudData(remoteData)
+  const remote = normalizeCloudData(bundle.data)
   const local = localSnapshot()
 
   // No updatedAt means the app has never saved this trip: seed it with this device's data.
@@ -183,14 +189,29 @@ export async function pull() {
 }
 
 /**
+ * A phone that opens a different trip link must not carry the previous trip's data into it
+ * (an empty trip would be seeded with them). Data saved before trip links existed has no
+ * owner yet and is kept: it belongs to the first trip this phone opens.
+ */
+function forgetOtherTrip(token: string) {
+  const owner = tripMetaStore.get().token
+  if (!owner || owner === token) return
+  window.localStorage.removeItem(PENDING_KEY)
+  applyRemote({ version: 2, updatedAt: '', trip: { start: '', end: '' }, items: [], checklist: {} })
+  tripMetaStore.set({ ...EMPTY_TRIP_META, token })
+}
+
+/**
  * Starts two-way sync with Supabase. Returns a cleanup function. Without a trip link the app
  * stays local to this phone.
  */
 export function startCloudSync() {
-  if (!getClient() || !readTripToken()) {
+  const token = readTripToken()
+  if (!getClient() || !token) {
     setStatus({ state: 'disabled' })
     return () => undefined
   }
+  forgetOtherTrip(token)
 
   const unsubscribers = [tripStore, itemsStore, checklistStore].map((store) => store.subscribe(schedulePush))
 

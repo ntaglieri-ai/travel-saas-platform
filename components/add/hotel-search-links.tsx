@@ -2,19 +2,21 @@
 
 import { ExternalLink, Search } from 'lucide-react'
 import { tripStore, usePersistentStore } from '@/lib/storage'
+import { placeName, useTripMeta } from '@/lib/trip-meta'
 import { formatTripRange } from '@/lib/time'
 
 export function HotelSearchLinks() {
   const trip = usePersistentStore(tripStore)
+  const place = placeName(useTripMeta())
   const hasDates = Boolean(trip.start && trip.end)
 
   const booking = new URL('https://www.booking.com/searchresults.it.html')
-  booking.searchParams.set('ss', 'Amburgo')
+  if (place) booking.searchParams.set('ss', place)
   if (hasDates) {
     booking.searchParams.set('checkin', trip.start)
     booking.searchParams.set('checkout', trip.end)
   }
-  const google = 'https://www.google.com/travel/hotels/Amburgo'
+  const google = `https://www.google.com/travel/hotels${place ? `/${encodeURIComponent(place)}` : ''}`
 
   const links = [
     { label: 'Booking', href: booking.toString() },
@@ -26,7 +28,7 @@ export function HotelSearchLinks() {
       <p className="flex items-center gap-2 text-sm">
         <Search className="size-4 shrink-0 text-accent" aria-hidden="true" />
         <span className="min-w-0">
-          <span className="font-medium">Cerca un hotel ad Amburgo</span>
+          <span className="font-medium">{place ? `Cerca un hotel a ${place}` : 'Cerca un hotel'}</span>
           <span className="text-muted-foreground">
             {hasDates ? ` · ${formatTripRange(trip.start, trip.end)}` : ' · imposta le date per filtrare'}
           </span>

@@ -35,7 +35,7 @@ export function NotificationCard() {
 
   const test = async () => {
     const sent = await sendNotification(
-      'Moin moin da Amburgo',
+      'Buon viaggio!',
       'Le notifiche funzionano: ti avviseremo prima di voli, check-in e prenotazioni.',
       'test',
     )

@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { tripStore, usePersistentStore } from '@/lib/storage'
+import { placeName, useTripMeta } from '@/lib/trip-meta'
 import { formatTripRange } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
@@ -67,12 +68,13 @@ export function TripDatesForm({ onSaved, submitLabel = 'Salva date' }: { onSaved
 }
 
 export function TripDatesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const place = placeName(useTripMeta())
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-6 p-6 text-foreground sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-serif text-3xl font-normal">Date del viaggio</DialogTitle>
-          <DialogDescription>Quando parti e quando torni da Amburgo?</DialogDescription>
+          <DialogDescription>{place ? `Quando parti e quando torni da ${place}?` : 'Quando parti e quando torni?'}</DialogDescription>
         </DialogHeader>
         {open && <TripDatesForm onSaved={() => onOpenChange(false)} />}
       </DialogContent>

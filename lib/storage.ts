@@ -137,7 +137,7 @@ export function parseBackup(raw: string): BackupFile {
   }
   if (!isRecord(data)) throw new Error('Il file è vuoto o danneggiato.')
   if (data.app !== 'amburgo' || !Array.isArray(data.items)) {
-    throw new Error('Questo file non è un backup di Amburgo.')
+    throw new Error('Questo file non è un backup del diario di viaggio.')
   }
   return {
     app: 'amburgo',

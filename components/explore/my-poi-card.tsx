@@ -2,6 +2,7 @@
 
 import { ArrowUp, CalendarPlus, Check, Navigation, Pencil, Trash2 } from 'lucide-react'
 import { POI_CATEGORIES } from '@/lib/categories'
+import { placeName, useTripMeta } from '@/lib/trip-meta'
 import type { PoiItem } from '@/lib/trip-data'
 import { mapsUrl } from '@/lib/time'
 import { cn } from '@/lib/utils'
@@ -17,7 +18,8 @@ type MyPoiCardProps = {
 export function MyPoiCard({ poi, onToggleVisited, onEdit, onDelete, onSchedule }: MyPoiCardProps) {
   const category = POI_CATEGORIES[poi.category] ?? POI_CATEGORIES.cultura
   const visited = poi.status === 'done'
-  const query = [poi.name, poi.area, 'Hamburg'].filter(Boolean).join(', ')
+  const place = placeName(useTripMeta())
+  const query = [poi.name, poi.area, place].filter(Boolean).join(', ')
 
   return (
     <article className={cn('flex gap-3 rounded-2xl border bg-card p-4', visited && 'bg-secondary/60')}>

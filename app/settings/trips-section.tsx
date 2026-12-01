@@ -1,0 +1,204 @@
+'use client'
+
+import { Check, Copy, KeyRound, Loader2, Plus, QrCode, Trash2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { useEffect, useState, useTransition } from 'react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { resolveCover } from '@/lib/trip-covers'
+import { tripLinkPath } from '@/lib/trip-token'
+import type { StaffTrip } from '@/lib/trips'
+import { CreateTripDialog } from './create-trip-dialog'
+import { deleteTrip } from './trip-actions'
+import { TripQrDialog } from './trip-qr-dialog'
+
+export function TripsSection({ initialTrips }: { initialTrips: StaffTrip[] }) {
+  const router = useRouter()
+  const [trips, setTrips] = useState(initialTrips)
+  const [origin, setOrigin] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [qrTrip, setQrTrip] = useState<StaffTrip | null>(null)
+  const [deleting, setDeleting] = useState<StaffTrip | null>(null)
+
+  useEffect(() => setOrigin(window.location.origin), [])
+  useEffect(() => setTrips(initialTrips), [initialTrips])
+
+  const linkFor = (trip: StaffTrip) => (origin ? `${origin}${tripLinkPath(trip.token)}` : '')
+
+  return (
+    <section className="rise-in mt-8 flex flex-col gap-5 rounded-3xl border bg-card p-5 sm:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-1.5">
+          <p className="font-serif text-sm text-accent italic">04</p>
+          <h2 className="font-serif text-3xl leading-none">I tuoi Viaggi</h2>
+          <p className="max-w-xl text-sm leading-relaxed text-muted-foreground text-pretty">
+            Ogni viaggio si apre solo con il suo link privato o con il QR. Chi li possiede vede e modifica quel
+            viaggio: inviali solo al cliente.
+          </p>
+        </div>
+        <Button type="button" className="h-10 shrink-0 rounded-full px-4" onClick={() => setCreating(true)}>
+          <Plus aria-hidden="true" />
+          Crea nuovo viaggio
+        </Button>
+      </div>
+
+      {trips.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-secondary px-4 py-10 text-center">
+          <p className="font-serif text-2xl">Nessun viaggio per ora</p>
+          <p className="max-w-xs text-sm text-muted-foreground">
+            Crea il primo: nome del cliente e destinazione bastano.
+          </p>
+        </div>
+      ) : (
+        <ul className="flex flex-col divide-y rounded-2xl border">
+          {trips.map((trip) => (
+            <TripRow
+              key={trip.id}
+              trip={trip}
+              url={linkFor(trip)}
+              onQr={() => setQrTrip(trip)}
+              onDelete={() => setDeleting(trip)}
+            />
+          ))}
+        </ul>
+      )}
+
+      <CreateTripDialog
+        open={creating}
+        onOpenChange={setCreating}
+        onCreated={(trip) => {
+          setTrips((prev) => [trip, ...prev])
+          setCreating(false)
+          setQrTrip(trip)
+          router.refresh()
+        }}
+      />
+      <TripQrDialog trip={qrTrip} url={qrTrip ? linkFor(qrTrip) : ''} onOpenChange={(open) => !open && setQrTrip(null)} />
+      <DeleteTripDialog
+        trip={deleting}
+        onOpenChange={(open) => !open && setDeleting(null)}
+        onDeleted={(id) => {
+          setTrips((prev) => prev.filter((trip) => trip.id !== id))
+          setDeleting(null)
+          router.refresh()
+        }}
+      />
+    </section>
+  )
+}
+
+type TripRowProps = { trip: StaffTrip; url: string; onQr: () => void; onDelete: () => void }
+
+function TripRow({ trip, url, onQr, onDelete }: TripRowProps) {
+  const [copied, setCopied] = useState(false)
+  const cover = resolveCover(trip.coverUrl)
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 2000)
+    return () => clearTimeout(timer)
+  }, [copied])
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      toast.success('Link copiato', { description: `Il viaggio di ${trip.clientName} è pronto da inviare.` })
+    } catch {
+      toast.error('Copia non riuscita', { description: 'Apri il QR e usa “Copia link”.' })
+    }
+  }
+
+  return (
+    <li className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between">
+      <div className="flex min-w-0 items-center gap-4">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={cover.url} alt="" className="size-16 shrink-0 rounded-xl bg-primary object-cover" loading="lazy" />
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="truncate font-serif text-2xl leading-none">{trip.destination}</p>
+          <p className="truncate text-sm text-muted-foreground">{trip.clientName}</p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span className="font-mono">{trip.slug}</span>
+            <span className="flex items-center gap-1" title="PIN del viaggio">
+              <KeyRound className="size-3 text-accent" aria-hidden="true" />
+              <span className="sr-only">PIN</span>
+              <span className="font-mono tracking-widest">{trip.pinCode}</span>
+            </span>
+          </p>
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <Button type="button" variant="outline" className="h-9 rounded-full px-3.5" onClick={copy} disabled={!url}>
+          {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+          {copied ? 'Copiato' : 'Copia link'}
+        </Button>
+        <Button type="button" variant="outline" className="h-9 rounded-full px-3.5" onClick={onQr} disabled={!url}>
+          <QrCode aria-hidden="true" />
+          QR Code
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-9 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          onClick={onDelete}
+          aria-label={`Elimina il viaggio di ${trip.clientName} a ${trip.destination}`}
+        >
+          <Trash2 aria-hidden="true" />
+        </Button>
+      </div>
+    </li>
+  )
+}
+
+type DeleteTripDialogProps = {
+  trip: StaffTrip | null
+  onOpenChange: (open: boolean) => void
+  onDeleted: (id: string) => void
+}
+
+function DeleteTripDialog({ trip, onOpenChange, onDeleted }: DeleteTripDialogProps) {
+  const [pending, startTransition] = useTransition()
+
+  const confirm = () => {
+    if (!trip) return
+    startTransition(async () => {
+      const result = await deleteTrip(trip.id)
+      if (!result.ok) {
+        toast.error('Viaggio non eliminato', { description: result.error })
+        return
+      }
+      toast('Viaggio eliminato', { description: `${trip.clientName} · ${trip.destination}` })
+      onDeleted(trip.id)
+    })
+  }
+
+  return (
+    <Dialog open={Boolean(trip)} onOpenChange={(open) => !pending && onOpenChange(open)}>
+      <DialogContent className="gap-6 p-6 text-foreground sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="font-serif text-3xl font-normal">Eliminare il viaggio?</DialogTitle>
+          <DialogDescription>
+            {trip && (
+              <>
+                Il viaggio di <strong className="text-foreground">{trip.clientName}</strong> a{' '}
+                <strong className="text-foreground">{trip.destination}</strong> viene cancellato in modo definitivo,
+                con tutti i dati inseriti dal cliente. Il suo link e il QR smettono di funzionare. Non si può annullare.
+              </>
+            )}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="outline" className="h-11 rounded-full px-5" onClick={() => onOpenChange(false)} disabled={pending}>
+            Annulla
+          </Button>
+          <Button type="button" variant="destructive" className="h-11 rounded-full px-5" onClick={confirm} disabled={pending}>
+            {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Trash2 aria-hidden="true" />}
+            Elimina definitivamente
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

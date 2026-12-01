@@ -4,10 +4,11 @@ import { redirect } from 'next/navigation'
 import { AGENCY_ID } from '@/lib/agency'
 import { getAgency } from '@/lib/agency-server'
 import { createSessionClient } from '@/lib/supabase-session'
+import { STAFF_TRIP_COLUMNS, staffTripFromRow, type StaffTripRow } from '@/lib/trips'
 import { Button } from '@/components/ui/button'
 import { signOut } from '../login/actions'
 import { SettingsForm } from './settings-form'
-import { TripLinks, type TripLink } from './trip-links'
+import { TripsSection } from './trips-section'
 
 export const metadata: Metadata = {
   title: 'Impostazioni White-Label',
@@ -32,20 +33,15 @@ export default async function SettingsPage() {
     getAgency(),
     supabase
       .from('trips')
-      .select('id, client_name, destination, access_token')
+      .select(STAFF_TRIP_COLUMNS)
       .eq('agency_id', AGENCY_ID)
       .order('created_at', { ascending: false }),
   ])
-  const trips: TripLink[] = (tripRows ?? []).map((row) => ({
-    id: row.id,
-    clientName: row.client_name,
-    destination: row.destination,
-    token: row.access_token,
-  }))
+  const trips = ((tripRows ?? []) as StaffTripRow[]).map(staffTripFromRow)
 
   return (
     <SettingsForm initialAgency={agency} userEmail={user.email ?? ''}>
-      <TripLinks trips={trips} />
+      <TripsSection initialTrips={trips} />
     </SettingsForm>
   )
 }

@@ -7,6 +7,7 @@ import { CategoryPills, categoryFilters, type PoiFilter } from '@/components/exp
 import { MyPoiCard } from '@/components/explore/my-poi-card'
 import { Button } from '@/components/ui/button'
 import type { PoiItem } from '@/lib/trip-data'
+import { isHamburg, placeName, useTripMeta } from '@/lib/trip-meta'
 
 const FILTERS = categoryFilters(['architettura', 'cibo', 'cultura', 'notte', 'altro'])
 
@@ -22,6 +23,9 @@ type MyPlacesViewProps = {
 
 export function MyPlacesView({ pois, onBack, onNew, onEdit, onDelete, onToggleVisited, onSchedule }: MyPlacesViewProps) {
   const [filter, setFilter] = useState<PoiFilter>('tutti')
+  const meta = useTripMeta()
+  const place = placeName(meta)
+  const hamburg = isHamburg(meta.destination)
   const all = pois || []
   const visited = all.filter((poi) => poi?.status === 'done').length
   const filtered = (filter === 'tutti' ? [...all] : all.filter((poi) => poi?.category === filter)).sort(
@@ -62,7 +66,9 @@ export function MyPlacesView({ pois, onBack, onNew, onEdit, onDelete, onToggleVi
           </p>
           <p className="max-w-xs text-sm leading-relaxed text-muted-foreground text-pretty">
             {all.length === 0
-              ? 'Salva i posti che ti hanno consigliato, o scegline uno tra quelli suggeriti da chi vive ad Amburgo.'
+              ? hamburg
+                ? 'Salva i posti che ti hanno consigliato, o scegline uno tra quelli suggeriti da chi vive ad Amburgo.'
+                : `Salva i posti che ti hanno consigliato${place ? ` a ${place}` : ''}: li ritrovi qui, anche offline.`
               : 'Prova un’altra categoria o aggiungi un nuovo posto.'}
           </p>
           <Button variant="outline" className="rounded-full" onClick={onNew}>

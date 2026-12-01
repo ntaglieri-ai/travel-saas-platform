@@ -8,6 +8,8 @@ import { TripDateBadge, TripDatesDialog } from '@/components/trip-dates'
 import { Button } from '@/components/ui/button'
 import { DEFAULT_AGENCY } from '@/lib/agency'
 import { tripStore, usePersistentStore } from '@/lib/storage'
+import { tripCover, tripTagline, tripTitle, useTripMeta } from '@/lib/trip-meta'
+import { cn } from '@/lib/utils'
 
 const HINTS = [
   { icon: Plane, label: 'Voli e treni' },
@@ -19,6 +21,9 @@ const HINTS = [
 export function TripEmptyState({ onAdd }: { onAdd: () => void }) {
   const trip = usePersistentStore(tripStore)
   const agency = useAgency()
+  const meta = useTripMeta()
+  const cover = tripCover(meta)
+  const title = tripTitle(meta)
   const [datesOpen, setDatesOpen] = useState(false)
   const hasDates = Boolean(trip.start && trip.end)
 
@@ -26,8 +31,9 @@ export function TripEmptyState({ onAdd }: { onAdd: () => void }) {
     <section className="rise-in flex flex-col overflow-hidden rounded-3xl border bg-card">
       <div className="relative aspect-[4/3] w-full bg-primary">
         <Image
-          src="/images/speicherstadt.png"
-          alt="I magazzini in mattoni della Speicherstadt riflessi nel canale all’ora blu"
+          key={cover.url}
+          src={cover.url}
+          alt={cover.alt}
           fill
           priority
           sizes="(min-width: 672px) 640px, 100vw"
@@ -38,9 +44,16 @@ export function TripEmptyState({ onAdd }: { onAdd: () => void }) {
 
       <div className="relative -mt-12 flex flex-col items-center gap-6 px-6 pb-10 text-center">
         <div className="flex flex-col items-center gap-3">
-          <h1 className="font-serif text-6xl leading-none tracking-tight">Amburgo</h1>
+          <h1
+            className={cn(
+              'font-serif leading-none tracking-tight text-balance',
+              title.length > 14 ? 'text-5xl' : 'text-6xl',
+            )}
+          >
+            {title}
+          </h1>
           <p className="max-w-xs font-serif text-lg leading-snug text-muted-foreground italic text-balance">
-            La città dove i canali incontrano il mare del Nord
+            {tripTagline(meta)}
           </p>
           {agency.name !== DEFAULT_AGENCY.name && (
             <p className="text-[11px] font-medium tracking-[0.24em] text-accent uppercase">Un viaggio {agency.name}</p>
