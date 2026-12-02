@@ -4,7 +4,7 @@ import { Phone, ShieldCheck } from 'lucide-react'
 import { useAgency } from '@/components/agency-provider'
 import { telHref } from '@/lib/agency'
 
-/** The agency's emergency line, one tap away. Hidden until a number is set in /settings. */
+/** The agency's emergency line, one tap away. Hidden until a number is set in /dashboard/branding. */
 export function AgencyContactCard() {
   const agency = useAgency()
   if (!agency.emergencyPhone) return null

@@ -92,7 +92,7 @@ export async function createTrip(input: TripInput): Promise<CreateTripResult> {
       .single()
 
     if (!error && data) {
-      revalidatePath('/settings')
+      revalidatePath('/dashboard')
       return { ok: true, trip: staffTripFromRow(data as StaffTripRow) }
     }
     if (error?.code === '23505') continue // unique violation on slug or code
@@ -114,6 +114,6 @@ export async function deleteTrip(id: string): Promise<DeleteTripResult> {
   }
   if (!data?.length) return { ok: false, error: 'Viaggio non trovato, o non hai i permessi per eliminarlo.' }
 
-  revalidatePath('/settings')
+  revalidatePath('/dashboard')
   return { ok: true }
 }

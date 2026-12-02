@@ -1,4 +1,4 @@
-const CACHE = 'amburgo-v2'
+const CACHE = 'viaggio-v3'
 // Trip covers live on other hosts (Unsplash, the agency's site): kept so they show offline.
 const IMAGES = 'viaggio-images-v1'
 const PRECACHE = ['/', '/manifest.webmanifest', '/icon-192', '/icon-512', '/images/speicherstadt.png']
@@ -37,7 +37,8 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(request)
       .then((response) => {
-        if (response.ok && response.type === 'basic') {
+        // Redirects (e.g. /viaggio → portal for a phone without a trip) must not be cached as pages.
+        if (response.ok && response.type === 'basic' && !response.redirected) {
           const copy = response.clone()
           caches.open(CACHE).then((cache) => cache.put(request, copy))
         }
@@ -46,10 +47,16 @@ self.addEventListener('fetch', (event) => {
       .catch(() =>
         caches
           .match(request)
-          .then((cached) => cached || (request.mode === 'navigate' ? caches.match('/') : Response.error())),
+          .then((cached) => cached || (request.mode === 'navigate' ? offlinePage(url) : Response.error())),
       ),
   )
 })
+
+// Offline, a trip link or the app itself opens the last copy of the app; anything else the portal.
+function offlinePage(url) {
+  const toApp = url.pathname === '/viaggio' || url.searchParams.has('viaggio')
+  return caches.match(toApp ? '/viaggio' : '/').then((page) => page || caches.match('/'))
+}
 
 // Cache first, refreshed in the background: covers rarely change and must work offline.
 function cachedImage(request) {
@@ -73,7 +80,7 @@ self.addEventListener('notificationclick', (event) => {
       for (const client of clients) {
         if ('focus' in client) return client.focus()
       }
-      return self.clients.openWindow('/')
+      return self.clients.openWindow('/viaggio')
     }),
   )
 })

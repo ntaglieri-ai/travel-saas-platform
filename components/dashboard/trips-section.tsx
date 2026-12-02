@@ -8,12 +8,23 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { resolveCover } from '@/lib/trip-covers'
 import { tripLinkPath } from '@/lib/trip-token'
-import type { StaffTrip } from '@/lib/trips'
+import { TRIP_STATUS_LABEL, tripStatus, type StaffTrip, type TripStatus } from '@/lib/trips'
+import { cn } from '@/lib/utils'
 import { CreateTripDialog } from './create-trip-dialog'
-import { deleteTrip } from './trip-actions'
+import { deleteTrip } from '@/app/dashboard/trip-actions'
 import { TripQrDialog } from './trip-qr-dialog'
 
-export function TripsSection({ initialTrips }: { initialTrips: StaffTrip[] }) {
+const STATUS_STYLE: Record<TripStatus, string> = {
+  ongoing: 'bg-accent text-accent-foreground',
+  upcoming: 'bg-accent/15 text-accent',
+  unplanned: 'bg-secondary text-muted-foreground',
+  past: 'bg-secondary text-muted-foreground/70',
+}
+
+const dateFormatter = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' })
+const formatDay = (day: string) => dateFormatter.format(new Date(`${day}T12:00:00`))
+
+export function TripsSection({ initialTrips, today }: { initialTrips: StaffTrip[]; today: string }) {
   const router = useRouter()
   const [trips, setTrips] = useState(initialTrips)
   const [origin, setOrigin] = useState('')
@@ -27,19 +38,23 @@ export function TripsSection({ initialTrips }: { initialTrips: StaffTrip[] }) {
   const linkFor = (trip: StaffTrip) => (origin ? `${origin}${tripLinkPath(trip.token)}` : '')
 
   return (
-    <section className="rise-in mt-8 flex flex-col gap-5 rounded-3xl border bg-card p-5 sm:p-6">
+    <section
+      aria-labelledby="trips-title"
+      className="rise-in flex flex-col gap-5 rounded-3xl border bg-card p-5 [animation-delay:160ms] sm:p-6"
+    >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-1.5">
-          <p className="font-serif text-sm text-accent italic">04</p>
-          <h2 className="font-serif text-3xl leading-none">I tuoi Viaggi</h2>
+          <h2 id="trips-title" className="font-serif text-3xl leading-none">
+            Tutti i viaggi
+          </h2>
           <p className="max-w-xl text-sm leading-relaxed text-muted-foreground text-pretty">
             Ogni viaggio si apre solo con il suo link privato o con il QR. Chi li possiede vede e modifica quel
             viaggio: inviali solo al cliente.
           </p>
         </div>
-        <Button type="button" className="h-10 shrink-0 rounded-full px-4" onClick={() => setCreating(true)}>
+        <Button type="button" size="lg" className="h-11 shrink-0 rounded-full px-5" onClick={() => setCreating(true)}>
           <Plus aria-hidden="true" />
-          Crea nuovo viaggio
+          Crea Nuovo Viaggio
         </Button>
       </div>
 
@@ -57,6 +72,7 @@ export function TripsSection({ initialTrips }: { initialTrips: StaffTrip[] }) {
               key={trip.id}
               trip={trip}
               url={linkFor(trip)}
+              status={tripStatus(trip, today)}
               onQr={() => setQrTrip(trip)}
               onDelete={() => setDeleting(trip)}
             />
@@ -88,9 +104,9 @@ export function TripsSection({ initialTrips }: { initialTrips: StaffTrip[] }) {
   )
 }
 
-type TripRowProps = { trip: StaffTrip; url: string; onQr: () => void; onDelete: () => void }
+type TripRowProps = { trip: StaffTrip; url: string; status: TripStatus; onQr: () => void; onDelete: () => void }
 
-function TripRow({ trip, url, onQr, onDelete }: TripRowProps) {
+function TripRow({ trip, url, status, onQr, onDelete }: TripRowProps) {
   const [copied, setCopied] = useState(false)
   const cover = resolveCover(trip.coverUrl)
 
@@ -117,7 +133,13 @@ function TripRow({ trip, url, onQr, onDelete }: TripRowProps) {
         <img src={cover.url} alt="" className="size-16 shrink-0 rounded-xl bg-primary object-cover" loading="lazy" />
         <div className="flex min-w-0 flex-col gap-1">
           <p className="truncate font-serif text-2xl leading-none">{trip.destination}</p>
-          <p className="truncate text-sm text-muted-foreground">{trip.clientName}</p>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            <span className="truncate">{trip.clientName}</span>
+            <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', STATUS_STYLE[status])}>
+              {TRIP_STATUS_LABEL[status]}
+              {trip.start && trip.end && ` · ${formatDay(trip.start)} – ${formatDay(trip.end)}`}
+            </span>
+          </p>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span className="font-mono">{trip.slug}</span>
             <span className="flex items-center gap-1" title="PIN del viaggio">

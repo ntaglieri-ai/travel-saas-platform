@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label'
 import { DEFAULT_TRIP_COVER, TRIP_COVERS } from '@/lib/trip-covers'
 import type { StaffTrip } from '@/lib/trips'
 import { cn } from '@/lib/utils'
-import { createTrip, type TripField, type TripInput } from './trip-actions'
+import { createTrip, type TripField, type TripInput } from '@/app/dashboard/trip-actions'
 
 const EMPTY: TripInput = { clientName: '', destination: '', tagline: '', coverUrl: '' }
 

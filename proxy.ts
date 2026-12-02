@@ -1,37 +1,42 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { isTripToken, TRIP_LINK_PARAM, TRIP_TOKEN_COOKIE, TRIP_TOKEN_MAX_AGE } from '@/lib/trip-token'
+import { isTripToken, setTripCookie, TRIP_APP_PATH, TRIP_LINK_PARAM, TRIP_TOKEN_COOKIE } from '@/lib/trip-token'
 
 export async function proxy(request: NextRequest) {
-  if (request.nextUrl.pathname === '/') return rememberTripLink(request)
+  const { pathname } = request.nextUrl
+  if (pathname === '/') return rememberTripLink(request)
+  if (pathname === '/viaggio') return guardTripApp(request)
   return refreshStaffSession(request)
 }
 
 /**
- * `/?viaggio=<code>` is the link the agency sends to a traveller: keep the code in a cookie
- * and drop it from the address bar, so it is not left in history or shared screenshots.
+ * `/?viaggio=<code>` is the link the agency sends to a traveller: keep the code in a cookie,
+ * drop it from the address bar (history, screenshots) and open the app at /viaggio.
  */
 function rememberTripLink(request: NextRequest) {
   const token = request.nextUrl.searchParams.get(TRIP_LINK_PARAM)
   if (token === null) return NextResponse.next()
 
-  const clean = request.nextUrl.clone()
-  clean.searchParams.delete(TRIP_LINK_PARAM)
-  const response = NextResponse.redirect(clean)
-  if (isTripToken(token)) {
-    response.cookies.set(TRIP_TOKEN_COOKIE, token, {
-      path: '/',
-      maxAge: TRIP_TOKEN_MAX_AGE,
-      sameSite: 'lax',
-      secure: request.nextUrl.protocol === 'https:',
-    })
-  }
+  const target = request.nextUrl.clone()
+  target.searchParams.delete(TRIP_LINK_PARAM)
+  if (isTripToken(token)) target.pathname = TRIP_APP_PATH
+  const response = NextResponse.redirect(target)
+  if (isTripToken(token)) setTripCookie(response, token, request.nextUrl.protocol === 'https:')
   return response
+}
+
+/** Without a trip on this phone, /viaggio has nothing to show: send the visitor to the portal. */
+function guardTripApp(request: NextRequest) {
+  if (isTripToken(request.cookies.get(TRIP_TOKEN_COOKIE)?.value)) return NextResponse.next()
+  const portal = request.nextUrl.clone()
+  portal.pathname = '/'
+  portal.search = ''
+  return NextResponse.redirect(portal)
 }
 
 /**
  * Keeps the Supabase auth session fresh on the staff pages and sends signed-out visitors
- * from /settings to /login.
+ * from /dashboard to /login.
  */
 async function refreshStaffSession(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -55,7 +60,7 @@ async function refreshStaffSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (!user && request.nextUrl.pathname.startsWith('/settings')) {
+  if (!user && isStaffPath(request.nextUrl.pathname)) {
     const login = request.nextUrl.clone()
     login.pathname = '/login'
     login.search = `?next=${encodeURIComponent(request.nextUrl.pathname)}`
@@ -65,6 +70,8 @@ async function refreshStaffSession(request: NextRequest) {
   return response
 }
 
+const isStaffPath = (pathname: string) => pathname.startsWith('/dashboard') || pathname.startsWith('/settings')
+
 export const config = {
-  matcher: ['/', '/settings/:path*', '/login', '/auth/:path*'],
+  matcher: ['/', '/viaggio', '/dashboard/:path*', '/settings/:path*', '/login', '/auth/:path*'],
 }

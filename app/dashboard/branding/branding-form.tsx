@@ -1,12 +1,10 @@
 'use client'
 
 import {
-  ArrowLeft,
   Bell,
   Check,
   Compass,
   Loader2,
-  LogOut,
   Luggage,
   Phone,
   Plane,
@@ -15,11 +13,10 @@ import {
   Settings2,
   TriangleAlert,
 } from 'lucide-react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import { useAgency, useSetAgency } from '@/components/agency-provider'
+import { useSetAgency } from '@/components/agency-provider'
 import { BrandLogo } from '@/components/brand-logo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -27,7 +24,6 @@ import { Label } from '@/components/ui/label'
 import { LUXURY_DEFAULT_COLORS, normalizeHex, type Agency } from '@/lib/agency'
 import { contrastRatio, scopedBrandCssVars } from '@/lib/brand-colors'
 import { cn } from '@/lib/utils'
-import { signOut } from '../login/actions'
 import { saveAgency, type AgencyField, type AgencyInput } from './actions'
 
 const ALABASTER = '#F8FAFC'
@@ -50,16 +46,8 @@ const fingerprint = (input: AgencyInput) =>
     input.emergencyPhone.trim(),
   ])
 
-type SettingsFormProps = {
-  initialAgency: Agency
-  userEmail: string
-  /** Extra sections shown under the form (e.g. the travellers' links). */
-  children?: React.ReactNode
-}
-
-export function SettingsForm({ initialAgency, userEmail, children }: SettingsFormProps) {
+export function BrandingForm({ initialAgency }: { initialAgency: Agency }) {
   const router = useRouter()
-  const liveAgency = useAgency()
   const setAgency = useSetAgency()
   const [saved, setSaved] = useState<AgencyInput>(() => toInput(initialAgency))
   const [draft, setDraft] = useState<AgencyInput>(() => toInput(initialAgency))
@@ -126,38 +114,9 @@ export function SettingsForm({ initialAgency, userEmail, children }: SettingsFor
   const previewName = draft.name.trim() || 'Nome agenzia'
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-30 bg-primary/95 text-primary-foreground backdrop-blur-md">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3">
-          <Link
-            href="/"
-            className="-ml-2 flex items-center gap-2 rounded-full px-2 py-1.5 text-sm text-primary-foreground/80 transition-colors hover:bg-primary-foreground/10 hover:text-primary-foreground"
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            Torna al viaggio
-          </Link>
-          <div className="flex min-w-0 items-center gap-3">
-            <p className="flex min-w-0 items-center gap-2">
-              <BrandLogo logoUrl={liveAgency.logoUrl} name={liveAgency.name} className="h-6" />
-              <span className="truncate font-serif text-xl leading-none tracking-tight">{liveAgency.name}</span>
-            </p>
-            <form action={signOut}>
-              <button
-                type="submit"
-                title={userEmail ? `Esci (${userEmail})` : 'Esci'}
-                className="flex size-9 items-center justify-center rounded-full text-primary-foreground/80 transition-colors hover:bg-primary-foreground/10 hover:text-primary-foreground"
-              >
-                <LogOut className="size-4" aria-hidden="true" />
-                <span className="sr-only">Esci{userEmail ? ` (${userEmail})` : ''}</span>
-              </button>
-            </form>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-8 pb-20">
+      <div>
         <div className="rise-in flex flex-col gap-3">
-          <p className="text-xs font-medium tracking-[0.24em] text-accent uppercase">Impostazioni · White-Label</p>
+          <p className="text-xs font-medium tracking-[0.24em] text-accent uppercase">Brand &amp; White-Label</p>
           <h1 className="font-serif text-5xl leading-none text-balance sm:text-6xl">Il tuo marchio</h1>
           <p className="max-w-xl text-sm leading-relaxed text-muted-foreground text-pretty">
             Nome, logo e colori dell’agenzia firmano ogni schermata dell’app e l’icona installata sul telefono dei
@@ -166,7 +125,7 @@ export function SettingsForm({ initialAgency, userEmail, children }: SettingsFor
         </div>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-          <aside className="lg:sticky lg:top-24 lg:order-2" aria-label="Anteprima live">
+          <aside className="lg:sticky lg:top-8 lg:order-2" aria-label="Anteprima live">
             <LivePreview
               name={previewName}
               logoUrl={draft.logoUrl.trim() || null}
@@ -282,10 +241,7 @@ export function SettingsForm({ initialAgency, userEmail, children }: SettingsFor
             </div>
           </form>
         </div>
-
-        {children}
-      </main>
-    </div>
+      </div>
   )
 }
 

@@ -26,7 +26,7 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
             className="-ml-2 flex items-center gap-2 rounded-full px-2 py-1.5 text-sm text-primary-foreground/80 transition-colors hover:bg-primary-foreground/10 hover:text-primary-foreground"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
-            Torna al viaggio
+            Torna alla home
           </Link>
           <p className="flex min-w-0 items-center gap-2">
             <BrandLogo logoUrl={agency.logoUrl} name={agency.name} className="h-6" />
@@ -42,8 +42,8 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
             {mode === 'signin' ? 'Bentornato' : 'Crea il tuo accesso'}
           </h1>
           <p className="text-sm leading-relaxed text-muted-foreground text-pretty">
-            Le impostazioni White-Label sono riservate allo staff di {agency.name}. I viaggiatori non hanno bisogno di
-            accedere.
+            Il gestionale è riservato allo staff di {agency.name}. I viaggiatori aprono il proprio viaggio dalla home,
+            con codice e PIN.
           </p>
         </div>
 
