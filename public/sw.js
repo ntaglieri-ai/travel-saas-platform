@@ -1,77 +1,35 @@
-const CACHE = 'viaggio-v3'
-// Trip covers live on other hosts (Unsplash, the agency's site): kept so they show offline.
-const IMAGES = 'viaggio-images-v1'
-const PRECACHE = ['/', '/manifest.webmanifest', '/icon-192', '/icon-512', '/images/speicherstadt.png']
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(PRECACHE))
-      .catch(() => undefined),
-  )
+// Only static assets and a neutral shell. Never cache portal, staff, API, RSC or token requests.
+const CACHE = 'viaggio-v4'
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(['/offline', '/images/speicherstadt.png'])))
   self.skipWaiting()
 })
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE && key !== IMAGES).map((key) => caches.delete(key))),
-      )
-      .then(() => self.clients.claim()),
-  )
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (/^viaggio-(images-)?v[0-9]+$/.test(key) && key !== CACHE) await caches.delete(key)
+    }
+    await self.clients.claim()
+  })())
 })
-
-// Network-first so the app is always fresh online, with the last copy available offline.
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', event => {
   const request = event.request
-  if (request.method !== 'GET') return
   const url = new URL(request.url)
-  if (url.origin !== self.location.origin) {
-    if (request.destination === 'image') event.respondWith(cachedImage(request))
+  if (request.method !== 'GET' || url.origin !== self.location.origin || url.searchParams.has('viaggio')) return
+  if (request.mode === 'navigate' && url.pathname === '/viaggio' && !url.search) {
+    event.respondWith(fetch(request).catch(async () => (await caches.match('/offline')) || Response.error()))
     return
   }
-
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        // Redirects (e.g. /viaggio → portal for a phone without a trip) must not be cached as pages.
-        if (response.ok && response.type === 'basic' && !response.redirected) {
-          const copy = response.clone()
-          caches.open(CACHE).then((cache) => cache.put(request, copy))
-        }
-        return response
-      })
-      .catch(() =>
-        caches
-          .match(request)
-          .then((cached) => cached || (request.mode === 'navigate' ? offlinePage(url) : Response.error())),
-      ),
-  )
+  if (!url.pathname.startsWith('/_next/static/') && !url.pathname.startsWith('/images/')) return
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE)
+    const cached = await cache.match(request)
+    if (cached) return cached
+    const response = await fetch(request)
+    if (response.ok && !response.redirected) await cache.put(request, response.clone()).catch(() => {})
+    return response
+  })())
 })
-
-// Offline, a trip link or the app itself opens the last copy of the app; anything else the portal.
-function offlinePage(url) {
-  const toApp = url.pathname === '/viaggio' || url.searchParams.has('viaggio')
-  return caches.match(toApp ? '/viaggio' : '/').then((page) => page || caches.match('/'))
-}
-
-// Cache first, refreshed in the background: covers rarely change and must work offline.
-function cachedImage(request) {
-  return caches.open(IMAGES).then((cache) =>
-    cache.match(request).then((cached) => {
-      const network = fetch(request)
-        .then((response) => {
-          if (response.ok || response.type === 'opaque') cache.put(request, response.clone())
-          return response
-        })
-        .catch(() => cached || Response.error())
-      return cached || network
-    }),
-  )
-}
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()

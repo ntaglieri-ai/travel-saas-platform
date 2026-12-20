@@ -1,9 +1,15 @@
+import { setTripCookie } from '@/lib/trip-session'
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { isTripToken, setTripCookie, TRIP_APP_PATH, TRIP_LINK_PARAM, TRIP_TOKEN_COOKIE } from '@/lib/trip-token'
+import { isTripToken, TRIP_APP_PATH, TRIP_LINK_PARAM, TRIP_TOKEN_COOKIE } from '@/lib/trip-token'
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+  if (pathname === '/offline') {
+    const headers = new Headers(request.headers)
+    headers.set('x-vd-shell', 'neutral')
+    return NextResponse.next({ request: { headers } })
+  }
   if (pathname === '/') return rememberTripLink(request)
   if (pathname === '/viaggio') return guardTripApp(request)
   return refreshStaffSession(request)
@@ -21,13 +27,20 @@ function rememberTripLink(request: NextRequest) {
   target.searchParams.delete(TRIP_LINK_PARAM)
   if (isTripToken(token)) target.pathname = TRIP_APP_PATH
   const response = NextResponse.redirect(target)
+  response.headers.set('Cache-Control', 'private, no-store')
+  response.headers.set('Referrer-Policy', 'no-referrer')
   if (isTripToken(token)) setTripCookie(response, token, request.nextUrl.protocol === 'https:')
   return response
 }
 
 /** Without a trip on this phone, /viaggio has nothing to show: send the visitor to the portal. */
 function guardTripApp(request: NextRequest) {
-  if (isTripToken(request.cookies.get(TRIP_TOKEN_COOKIE)?.value)) return NextResponse.next()
+  const token = request.cookies.get(TRIP_TOKEN_COOKIE)?.value
+  if (isTripToken(token)) {
+    const response = NextResponse.next()
+    setTripCookie(response, token, request.nextUrl.protocol === 'https:')
+    return response
+  }
   const portal = request.nextUrl.clone()
   portal.pathname = '/'
   portal.search = ''
@@ -73,5 +86,5 @@ async function refreshStaffSession(request: NextRequest) {
 const isStaffPath = (pathname: string) => pathname.startsWith('/dashboard') || pathname.startsWith('/settings')
 
 export const config = {
-  matcher: ['/', '/viaggio', '/dashboard/:path*', '/settings/:path*', '/login', '/auth/:path*'],
+  matcher: ['/', '/offline', '/viaggio', '/dashboard/:path*', '/settings/:path*', '/login', '/auth/:path*'],
 }

@@ -2,8 +2,8 @@
 
 import { randomInt } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
-import { AGENCY_ID, slugify } from '@/lib/agency'
-import { createSessionClient } from '@/lib/supabase-session'
+import { slugify } from '@/lib/agency'
+import { staffContext } from '@/lib/staff'
 import { DEFAULT_TRIP_COVER } from '@/lib/trip-covers'
 import { STAFF_TRIP_COLUMNS, staffTripFromRow, type StaffTrip, type StaffTripRow } from '@/lib/trips'
 
@@ -62,25 +62,20 @@ function validate(input: TripInput) {
   }
 }
 
-async function staffClient() {
-  const supabase = await createSessionClient()
-  const user = supabase ? (await supabase.auth.getUser()).data.user : null
-  return supabase && user ? supabase : null
-}
-
-export async function createTrip(input: TripInput): Promise<CreateTripResult> {
+export async function createTrip(input: TripInput, expectedAgency: string): Promise<CreateTripResult> {
   const { fieldErrors, values } = validate(input)
   if (Object.keys(fieldErrors).length) return { ok: false, error: 'Controlla i campi evidenziati.', fieldErrors }
 
-  const supabase = await staffClient()
-  if (!supabase) return { ok: false, error: 'La sessione è scaduta: accedi di nuovo.' }
+  const staff = await staffContext()
+  const supabase = staff?.db
+  if (!supabase || !staff || staff.agency.id !== expectedAgency) return { ok: false, error: 'La sessione è scaduta: accedi di nuovo.' }
 
   // The random suffix makes a clash unlikely; retry a few times if it happens anyway.
   for (let attempt = 0; attempt < 4; attempt++) {
     const { data, error } = await supabase
       .from('trips')
       .insert({
-        agency_id: AGENCY_ID,
+        agency_id: staff.agency.id,
         slug: buildSlug(values.clientName, values.destination),
         pin_code: String(randomInt(10_000)).padStart(4, '0'),
         client_name: values.clientName,
@@ -104,10 +99,11 @@ export async function createTrip(input: TripInput): Promise<CreateTripResult> {
 }
 
 export async function deleteTrip(id: string): Promise<DeleteTripResult> {
-  const supabase = await staffClient()
-  if (!supabase) return { ok: false, error: 'La sessione è scaduta: accedi di nuovo.' }
+  const staff = await staffContext()
+  const supabase = staff?.db
+  if (!supabase || !staff?.admin) return { ok: false, error: 'La sessione è scaduta: accedi di nuovo.' }
 
-  const { data, error } = await supabase.from('trips').delete().eq('id', id).eq('agency_id', AGENCY_ID).select('id')
+  const { data, error } = await supabase.from('trips').delete().eq('id', id).eq('agency_id', staff.agency.id).select('id')
   if (error) {
     console.error('[trips] delete failed:', error.message)
     return { ok: false, error: 'Non è stato possibile eliminare il viaggio. Riprova.' }
@@ -116,4 +112,13 @@ export async function deleteTrip(id: string): Promise<DeleteTripResult> {
 
   revalidatePath('/dashboard')
   return { ok: true }
+}
+
+export async function rotateAccess(id: string) {
+  const staff = await staffContext()
+  if (!staff?.admin) return false
+  const { data, error } = await staff.db.rpc('vd_rotate', { p_agency: staff.agency.id, p_trip: id })
+  if (error || data !== true) return false
+  revalidatePath('/dashboard')
+  return true
 }

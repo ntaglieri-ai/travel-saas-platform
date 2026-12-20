@@ -5,10 +5,9 @@ import { resolveCover } from '@/lib/trip-covers'
 
 /**
  * The trip card set by the agency (destination, tagline, cover), kept on the phone so the
- * app shows it offline too. `token` records which trip link it, and the local data, belong to.
+ * app shows it offline too.
  */
 export type TripMeta = {
-  token: string | null
   clientName: string
   destination: string
   tagline: string
@@ -16,7 +15,6 @@ export type TripMeta = {
 }
 
 export const EMPTY_TRIP_META: TripMeta = {
-  token: null,
   clientName: '',
   destination: '',
   tagline: '',
@@ -29,7 +27,6 @@ export function normalizeTripMeta(raw: unknown): TripMeta {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return EMPTY_TRIP_META
   const data = raw as Record<string, unknown>
   return {
-    token: text(data.token) || null,
     clientName: text(data.clientName),
     destination: text(data.destination),
     tagline: text(data.tagline),

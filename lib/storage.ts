@@ -1,5 +1,6 @@
 'use client'
 
+import { storageKey, scope } from './trip-token'
 import { useSyncExternalStore } from 'react'
 import type { ItemKind, TripItem, TripSettings } from '@/lib/trip-data'
 
@@ -17,6 +18,7 @@ export function createPersistentStore<T>(
   initial: T,
   normalize: (raw: unknown) => T = (raw) => (raw ?? initial) as T,
 ): PersistentStore<T> {
+  key = storageKey(key)
   let cache: { value: T } | null = null
   const listeners = new Set<() => void>()
 
@@ -24,7 +26,7 @@ export function createPersistentStore<T>(
     if (cache) return cache.value
     let value = initial
     try {
-      const raw = window.localStorage.getItem(key)
+      const raw = scope && window.localStorage.getItem(key)
       if (raw) value = normalize(JSON.parse(raw))
     } catch {
       value = initial
@@ -37,7 +39,7 @@ export function createPersistentStore<T>(
     const value = typeof next === 'function' ? (next as (prev: T) => T)(get()) : next
     cache = { value }
     try {
-      window.localStorage.setItem(key, JSON.stringify(value))
+      if (scope) window.localStorage.setItem(key, JSON.stringify(value))
     } catch {
       // Storage full or disabled: keep the in-memory value for this session.
     }

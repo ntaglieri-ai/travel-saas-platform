@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { TravelApp } from '@/components/travel-app'
+import { TripBoundary } from '@/components/trip-boundary'
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 
 /** The traveller's app. The proxy only lets in phones that opened a trip link or code. */
 export default function TripPage() {
-  return <TravelApp />
+  return <TripBoundary />
 }

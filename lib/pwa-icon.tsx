@@ -63,7 +63,7 @@ export function renderAppIcon(size: number, colors: IconColors = LUXURY_ICON_COL
       height: size,
       // Links carry ?v=<colors>, but the bare /icon-192 the service worker precaches must
       // not be cached as immutable, or a new brand would never reach it.
-      headers: { 'Cache-Control': 'public, max-age=3600, must-revalidate' },
+      headers: { 'Cache-Control': 'private, no-store' },
     },
   )
 }

@@ -1,8 +1,7 @@
 import { CalendarClock, CalendarSearch, Luggage } from 'lucide-react'
 import type { Metadata } from 'next'
 import { TripsSection } from '@/components/dashboard/trips-section'
-import { AGENCY_ID } from '@/lib/agency'
-import { createSessionClient } from '@/lib/supabase-session'
+import { staffContext } from '@/lib/staff'
 import { STAFF_TRIP_COLUMNS, staffTripFromRow, tripStatus, type StaffTripRow } from '@/lib/trips'
 
 export const metadata: Metadata = { title: 'I miei Viaggi' }
@@ -11,13 +10,14 @@ export const metadata: Metadata = { title: 'I miei Viaggi' }
 const todayInItaly = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date())
 
 export default async function DashboardPage() {
-  // The layout has already checked the session and the membership.
-  const supabase = await createSessionClient()
+  const staff = await staffContext()
+  if (!staff) return null
+  const supabase = staff.db
   const { data: rows, error } = supabase
     ? await supabase
         .from('trips')
         .select(STAFF_TRIP_COLUMNS)
-        .eq('agency_id', AGENCY_ID)
+        .eq('agency_id', staff.agency.id)
         .order('created_at', { ascending: false })
     : { data: null, error: null }
   if (error) console.error('[dashboard] trips query failed:', error.message)
@@ -65,7 +65,7 @@ export default async function DashboardPage() {
           Non è stato possibile caricare i viaggi. Ricarica la pagina tra qualche istante.
         </p>
       ) : (
-        <TripsSection initialTrips={trips} today={today} />
+        <TripsSection admin={staff.admin} key={staff.agency.id} initialTrips={trips} today={today} />
       )}
     </div>
   )

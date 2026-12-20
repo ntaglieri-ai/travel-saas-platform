@@ -34,5 +34,5 @@ export async function createSessionClient() {
 
 /** Only same-site paths, so `?next=` cannot send people to another domain after login. */
 export function safeNextPath(value: unknown, fallback = '/dashboard') {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : fallback
+  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !/[\\\x00-\x1f]/.test(value) ? value : fallback
 }

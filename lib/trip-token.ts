@@ -16,21 +16,12 @@ export const isTripToken = (value: unknown): value is string => typeof value ===
 /** Path of the traveller's link; the caller adds the origin. */
 export const tripLinkPath = (token: string) => `/?${TRIP_LINK_PARAM}=${token}`
 
-type CookieSetter = {
-  cookies: {
-    set: (name: string, value: string, options: { path: string; maxAge: number; sameSite: 'lax'; secure: boolean }) => unknown
-  }
-}
-
-/** Saves the trip code on the phone (proxy for links, server action for the portal form). */
-export function setTripCookie(target: CookieSetter, token: string, secure: boolean) {
-  target.cookies.set(TRIP_TOKEN_COOKIE, token, { path: '/', maxAge: TRIP_TOKEN_MAX_AGE, sameSite: 'lax', secure })
-}
-
-/** Client side: the trip code saved by the proxy, if any. */
-export function readTripToken(): string | null {
+export const SCOPE_COOKIE = 'vd_scope'
+export function readScope() {
   if (typeof document === 'undefined') return null
-  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${TRIP_TOKEN_COOKIE}=([^;]*)`))
-  const value = match ? decodeURIComponent(match[1]) : null
-  return isTripToken(value) ? value : null
+  return document.cookie.split('; ').find(c => /^vd_scope=[a-f0-9]{64}$/.test(c))?.slice(SCOPE_COOKIE.length + 1) ?? null
 }
+
+// Pin the tab to the trip it opened, even if another tab changes the cookie.
+export const scope = readScope()
+export const storageKey = (key: string) => 'vd:' + scope + ':' + key

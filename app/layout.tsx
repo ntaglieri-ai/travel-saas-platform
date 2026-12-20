@@ -30,7 +30,6 @@ export async function generateMetadata(): Promise<Metadata> {
       statusBarStyle: 'black-translucent',
     },
     formatDetection: { telephone: false },
-    manifest: '/manifest.webmanifest',
     icons: {
       icon: [
         { url: `/icon-192?v=${v}`, type: 'image/png', sizes: '192x192' },
@@ -68,6 +67,7 @@ export default async function RootLayout({
       // Inline on <html> so the very first paint already uses the agency colors.
       style={brandCssVars(agency)}
     >
+      <head><link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" /></head>
       <body className="antialiased">
         <AgencyProvider initialAgency={agency}>
           {children}

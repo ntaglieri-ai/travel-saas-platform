@@ -1,6 +1,5 @@
 'use client'
 
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { useSyncExternalStore } from 'react'
 import {
   checklistStore,
@@ -10,8 +9,8 @@ import {
   normalizeTrip,
   tripStore,
 } from '@/lib/storage'
-import { EMPTY_TRIP_META, normalizeTripMeta, tripMetaStore } from '@/lib/trip-meta'
-import { readTripToken } from '@/lib/trip-token'
+import { normalizeTripMeta, tripMetaStore } from '@/lib/trip-meta'
+import { readScope, scope, storageKey, SCOPE_COOKIE } from '@/lib/trip-token'
 import type { TripItem, TripSettings } from '@/lib/trip-data'
 
 /**
@@ -20,7 +19,7 @@ import type { TripItem, TripSettings } from '@/lib/trip-data'
  * the public key: travellers go through two database functions that require the trip's code
  * from their private link (see `lib/trip-token.ts`).
  */
-const PENDING_KEY = 'amburgo:sync-pending'
+const PENDING_KEY = storageKey('pending')
 const PUSH_DELAY_MS = 400
 const POLL_MS = 30_000
 
@@ -32,14 +31,28 @@ export type CloudTripState = {
   checklist: Record<string, boolean>
 }
 
-let client: SupabaseClient | null = null
-
-function getClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  if (!url || !key || key.startsWith('INSERISCI')) return null
-  client ??= createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
-  return client
+async function sync(action: 'read' | 'save', data?: CloudTripState) {
+  if (!scope || readScope() !== scope) {
+    window.location.reload()
+    return null
+  }
+  const response = await fetch('/api/trip', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Trip-Scope': scope },
+    body: JSON.stringify({ action, data }),
+  }).catch(() => null)
+  if (scope !== readScope() || response?.status === 409) {
+    window.location.reload()
+    return null
+  }
+  if (response?.status === 401) {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(storageKey(''))) localStorage.removeItem(key)
+    }
+    document.cookie = SCOPE_COOKIE + '=; Path=/; Max-Age=0'
+    window.location.replace('/')
+  }
+  return response
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -111,31 +124,22 @@ export function useSyncStatus() {
 let applyingRemote = false
 let pushTimer: ReturnType<typeof setTimeout> | null = null
 
-const hasPending = () => window.localStorage.getItem(PENDING_KEY) === '1'
+const hasPending = () => window.localStorage.getItem(PENDING_KEY) !== null
 
 async function push() {
-  const supabase = getClient()
-  const token = readTripToken()
-  if (!supabase || !token) return
-  window.localStorage.setItem(PENDING_KEY, '1')
+  const pending = localStorage.getItem(PENDING_KEY)
+  if (!pending) return
   setStatus({ state: 'syncing' })
-  const updatedAt = new Date().toISOString()
-  const { data: saved, error } = await supabase.rpc('save_trip_by_token', {
-    p_token: token,
-    p_data: { ...localSnapshot(), updatedAt },
-  })
-  if (error || saved !== true) {
-    console.error('[sync] Supabase update failed:', error?.message ?? 'trip not found for this link')
-    setStatus({ state: 'offline' })
-    return
-  }
+  const response = await sync('save', { ...localSnapshot(), updatedAt: new Date().toISOString() })
+  if (!response?.ok) return setStatus({ state: 'offline' })
+  if (pending !== localStorage.getItem(PENDING_KEY)) return
   window.localStorage.removeItem(PENDING_KEY)
   setStatus({ state: 'synced', lastSyncedAt: Date.now() })
 }
 
 function schedulePush() {
   if (applyingRemote) return
-  window.localStorage.setItem(PENDING_KEY, '1')
+  window.localStorage.setItem(PENDING_KEY, crypto.randomUUID())
   if (pushTimer) clearTimeout(pushTimer)
   pushTimer = setTimeout(() => {
     pushTimer = null
@@ -155,21 +159,12 @@ function applyRemote(remote: CloudTripState) {
 }
 
 export async function pull() {
-  const supabase = getClient()
-  const token = readTripToken()
-  if (!supabase || !token) return
   if (hasPending()) return push()
-
   setStatus({ state: 'syncing' })
-  const { data: bundle, error } = await supabase.rpc('get_trip_bundle_by_token', { p_token: token })
-  if (error || !isRecord(bundle)) {
-    console.error('[sync] Supabase read failed:', error?.message ?? 'trip not found for this link')
-    setStatus({ state: 'offline' })
-    return
-  }
-
-  // The trip card (destination, tagline, cover) is set by the agency: always take the server's.
-  const meta = normalizeTripMeta({ ...bundle, token })
+  const response = await sync('read')
+  const bundle = response?.ok ? await response.json().catch(() => null) : null
+  if (!isRecord(bundle)) return setStatus({ state: 'offline' })
+  const meta = normalizeTripMeta(bundle)
   if (JSON.stringify(meta) !== JSON.stringify(tripMetaStore.get())) tripMetaStore.set(meta)
 
   // A local edit made while the request was in flight wins over what we just read.
@@ -178,41 +173,15 @@ export async function pull() {
   const remote = normalizeCloudData(bundle.data)
   const local = localSnapshot()
 
-  // No updatedAt means the app has never saved this trip: seed it with this device's data.
-  if (!remote.updatedAt) {
-    const localHasData = local.items.length > 0 || Boolean(local.trip.start) || Object.keys(local.checklist).length > 0
-    if (localHasData) return push()
-  } else if (!sameContent(remote, local)) {
-    applyRemote(remote)
-  }
+  if (!sameContent(remote, local)) applyRemote(remote)
   setStatus({ state: 'synced', lastSyncedAt: Date.now() })
 }
 
-/**
- * A phone that opens a different trip link must not carry the previous trip's data into it
- * (an empty trip would be seeded with them). Data saved before trip links existed has no
- * owner yet and is kept: it belongs to the first trip this phone opens.
- */
-function forgetOtherTrip(token: string) {
-  const owner = tripMetaStore.get().token
-  if (!owner || owner === token) return
-  window.localStorage.removeItem(PENDING_KEY)
-  applyRemote({ version: 2, updatedAt: '', trip: { start: '', end: '' }, items: [], checklist: {} })
-  tripMetaStore.set({ ...EMPTY_TRIP_META, token })
-}
-
-/**
- * Starts two-way sync with Supabase. Returns a cleanup function. Without a trip link the app
- * stays local to this phone.
- */
 export function startCloudSync() {
-  const token = readTripToken()
-  if (!getClient() || !token) {
+  if (!scope) {
     setStatus({ state: 'disabled' })
     return () => undefined
   }
-  forgetOtherTrip(token)
-
   const unsubscribers = [tripStore, itemsStore, checklistStore].map((store) => store.subscribe(schedulePush))
 
   const refresh = () => {
@@ -231,6 +200,7 @@ export function startCloudSync() {
     document.removeEventListener('visibilitychange', refresh)
     window.removeEventListener('online', refresh)
     window.removeEventListener('offline', onOffline)
+    if (pushTimer) clearTimeout(pushTimer)
     clearInterval(poll)
   }
 }

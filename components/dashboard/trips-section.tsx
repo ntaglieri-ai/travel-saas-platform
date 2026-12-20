@@ -11,7 +11,7 @@ import { tripLinkPath } from '@/lib/trip-token'
 import { TRIP_STATUS_LABEL, tripStatus, type StaffTrip, type TripStatus } from '@/lib/trips'
 import { cn } from '@/lib/utils'
 import { CreateTripDialog } from './create-trip-dialog'
-import { deleteTrip } from '@/app/dashboard/trip-actions'
+import { deleteTrip, rotateAccess } from '@/app/dashboard/trip-actions'
 import { TripQrDialog } from './trip-qr-dialog'
 
 const STATUS_STYLE: Record<TripStatus, string> = {
@@ -24,7 +24,7 @@ const STATUS_STYLE: Record<TripStatus, string> = {
 const dateFormatter = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' })
 const formatDay = (day: string) => dateFormatter.format(new Date(`${day}T12:00:00`))
 
-export function TripsSection({ initialTrips, today }: { initialTrips: StaffTrip[]; today: string }) {
+export function TripsSection({ initialTrips, today, admin }: { admin: boolean; initialTrips: StaffTrip[]; today: string }) {
   const router = useRouter()
   const [trips, setTrips] = useState(initialTrips)
   const [origin, setOrigin] = useState('')
@@ -69,6 +69,7 @@ export function TripsSection({ initialTrips, today }: { initialTrips: StaffTrip[
         <ul className="flex flex-col divide-y rounded-2xl border">
           {trips.map((trip) => (
             <TripRow
+              admin={admin}
               key={trip.id}
               trip={trip}
               url={linkFor(trip)}
@@ -104,9 +105,9 @@ export function TripsSection({ initialTrips, today }: { initialTrips: StaffTrip[
   )
 }
 
-type TripRowProps = { trip: StaffTrip; url: string; status: TripStatus; onQr: () => void; onDelete: () => void }
+type TripRowProps = { admin: boolean; trip: StaffTrip; url: string; status: TripStatus; onQr: () => void; onDelete: () => void }
 
-function TripRow({ trip, url, status, onQr, onDelete }: TripRowProps) {
+function TripRow({ admin, trip, url, status, onQr, onDelete }: TripRowProps) {
   const [copied, setCopied] = useState(false)
   const cover = resolveCover(trip.coverUrl)
 
@@ -150,7 +151,7 @@ function TripRow({ trip, url, status, onQr, onDelete }: TripRowProps) {
           </p>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" className="h-9 rounded-full px-3.5" onClick={copy} disabled={!url}>
           {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
           {copied ? 'Copiato' : 'Copia link'}
@@ -159,6 +160,12 @@ function TripRow({ trip, url, status, onQr, onDelete }: TripRowProps) {
           <QrCode aria-hidden="true" />
           QR Code
         </Button>
+        {admin && <>
+        <Button type="button" variant="outline" className="h-9 rounded-full px-3" onClick={async () => {
+          if (!window.confirm('Revocare link, QR e codice attuali e generarne di nuovi per questo viaggio?')) return
+          if (await rotateAccess(trip.id)) window.location.reload()
+          else toast.error('Revoca non riuscita')
+        }}>Revoca accesso</Button>
         <Button
           type="button"
           variant="ghost"
@@ -168,7 +175,7 @@ function TripRow({ trip, url, status, onQr, onDelete }: TripRowProps) {
           aria-label={`Elimina il viaggio di ${trip.clientName} a ${trip.destination}`}
         >
           <Trash2 aria-hidden="true" />
-        </Button>
+        </Button></>}
       </div>
     </li>
   )
