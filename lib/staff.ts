@@ -12,10 +12,23 @@ export const staffSession = cache(async () => {
   const user = db && (await db.auth.getUser()).data.user
   if (!db || !user) return null
   const { data, error } = await db.rpc('vd_my_agencies')
-  const choices: Membership[] = error ? [] : data ?? []
+  let choices: Membership[] = error ? [] : data ?? []
+  let unavailable = Boolean(error)
+  // During a rolling upgrade the original RLS permits users to read only their own rows.
+  // Never fall back on auth failures or network errors.
+  if (error?.code === 'PGRST202') {
+    const legacy = await db.from('agency_members').select('agency_id,role,agencies(name)').eq('user_id', user.id)
+      .returns<{ agency_id: string; role: string; agencies: { name: string } | null }[]>()
+    unavailable = Boolean(legacy.error)
+    choices = (legacy.data ?? []).filter(m => m.role === 'owner' || m.role === 'editor').map(m => ({
+      agency_id: m.agency_id,
+      role: m.role === 'owner' ? 'agency_admin' : 'operator',
+      name: m.agencies?.name ?? 'Agenzia',
+    }))
+  }
   const selected = (await cookies()).get(STAFF_COOKIE)?.value
   const member = choices.find(m => m.agency_id === selected) ?? (choices.length === 1 ? choices[0] : null)
-  return { db, user, choices, member, unavailable: Boolean(error) }
+  return { db, user, choices, member, unavailable }
 })
 
 export const staffContext = cache(async () => {

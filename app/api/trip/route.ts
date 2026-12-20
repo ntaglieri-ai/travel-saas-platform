@@ -15,7 +15,11 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null)
   if (body?.action === 'save' && body.data?.version === 2) {
     const { data, error } = await db.rpc('save_trip_by_token', { p_token: token, p_data: body.data })
-    return error ? reply(503) : reply(data === true ? 200 : 401)
+    if (error) return reply(503)
+    if (data === true) return reply(200)
+    // A failed save alone cannot establish revocation. Keep pending edits on transient errors.
+    const check = await db.rpc('get_trip_bundle_by_token', { p_token: token })
+    return !check.error && check.data === null ? reply(401) : reply(503)
   }
   if (body?.action !== 'read') return reply(400)
   const { data, error } = await db.rpc('get_trip_bundle_by_token', { p_token: token })

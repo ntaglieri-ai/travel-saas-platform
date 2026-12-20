@@ -14,8 +14,8 @@ language sql stable security definer set search_path = '' as $$
   select case when exists (
     select 1 from vd_private.platform_admins where user_id = auth.uid()
   ) then 'platform_admin' else (
-    select case when m.role::text in ('admin','owner','agency_admin') then 'agency_admin'
-                when m.role::text in ('operator','member','staff','agent') then 'operator' end
+    select case when m.role::text = 'owner' then 'agency_admin'
+                when m.role::text = 'editor' then 'operator' end
     from public.agency_members m where m.user_id = auth.uid() and m.agency_id = agency
   ) end
 $$;
@@ -34,6 +34,9 @@ alter table public.agencies enable row level security;
 alter table public.agency_members enable row level security;
 alter table public.trips enable row level security;
 revoke all on public.agencies, public.trips, public.agency_members from public, anon, authenticated;
+alter table public.agency_members alter column role set default 'editor';
+revoke all on public.trip_open_attempts from public, anon, authenticated;
+grant update(client_name,destination,tagline,cover_url,data) on public.trips to authenticated;
 grant select on public.agencies, public.trips, public.agency_members to authenticated;
 grant update(name, logo_url, primary_color, accent_color, emergency_phone) on public.agencies to authenticated;
 grant insert(agency_id, slug, pin_code, client_name, destination, tagline, cover_url), delete on public.trips to authenticated;
@@ -55,7 +58,7 @@ create policy vd_trip_guard on public.trips as restrictive for all
 create policy vd_delete_guard on public.trips as restrictive for delete
   using (vd_private.role_for(agency_id) in ('agency_admin','platform_admin'));
 
-create unique index vd_unique_token on public.trips(access_token);
+-- Existing constraints already enforce unique access_token and slug.
 create unique index vd_unique_slug on public.trips(lower(slug));
 create unique index vd_trip_agency on public.trips(agency_id,id);
 create table public.vd_documents (

@@ -56,13 +56,18 @@ async function refreshStaffSession(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !key) return NextResponse.next()
 
-  let response = NextResponse.next({ request })
+  const forward = () => {
+    const headers = new Headers(request.headers)
+    headers.set('x-vd-shell', 'neutral')
+    return NextResponse.next({ request: { headers } })
+  }
+  let response = forward()
   const supabase = createServerClient(url, key, {
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (toSet) => {
         for (const { name, value } of toSet) request.cookies.set(name, value)
-        response = NextResponse.next({ request })
+        response = forward()
         for (const { name, value, options } of toSet) response.cookies.set(name, value, options)
       },
     },

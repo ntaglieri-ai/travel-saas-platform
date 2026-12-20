@@ -1,7 +1,15 @@
 // Only static assets and a neutral shell. Never cache portal, staff, API, RSC or token requests.
 const CACHE = 'viaggio-v4'
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(['/offline', '/images/speicherstadt.png'])))
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE)
+    await cache.addAll(['/offline', '/images/speicherstadt.png'])
+    const shell = await cache.match('/offline')
+    const html = await shell.text()
+    const assets = [...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)]
+      .map(match => match[1].replaceAll('&amp;', '&'))
+    await cache.addAll([...new Set(assets)])
+  })())
   self.skipWaiting()
 })
 self.addEventListener('activate', event => {

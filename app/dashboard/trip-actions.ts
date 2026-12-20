@@ -118,7 +118,15 @@ export async function rotateAccess(id: string) {
   const staff = await staffContext()
   if (!staff?.admin) return false
   const { data, error } = await staff.db.rpc('vd_rotate', { p_agency: staff.agency.id, p_trip: id })
-  if (error || data !== true) return false
+  if (error?.code === 'PGRST202') {
+    // The existing trips UPDATE policy checks membership. Scope the change to one owner and row.
+    const legacy = await staff.db.from('trips').update({
+      access_token: crypto.randomUUID().replaceAll('-', ''),
+      slug: 'v-' + randomSuffix(12),
+      pin_code: String(randomInt(10_000)).padStart(4, '0'),
+    }).eq('agency_id', staff.agency.id).eq('id', id).select('id').single()
+    if (legacy.error || !legacy.data) return false
+  } else if (error || data !== true) return false
   revalidatePath('/dashboard')
   return true
 }

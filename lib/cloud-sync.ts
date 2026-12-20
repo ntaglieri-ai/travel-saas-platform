@@ -185,12 +185,14 @@ export function startCloudSync() {
   const unsubscribers = [tripStore, itemsStore, checklistStore].map((store) => store.subscribe(schedulePush))
 
   const refresh = () => {
+    if (scope !== readScope()) return window.location.reload()
     if (document.visibilityState === 'visible') void pull()
   }
   const onOffline = () => setStatus({ state: 'offline' })
 
   void pull()
   document.addEventListener('visibilitychange', refresh)
+  window.addEventListener('pageshow', refresh)
   window.addEventListener('online', refresh)
   window.addEventListener('offline', onOffline)
   const poll = setInterval(refresh, POLL_MS)
@@ -198,6 +200,7 @@ export function startCloudSync() {
   return () => {
     unsubscribers.forEach((unsubscribe) => unsubscribe())
     document.removeEventListener('visibilitychange', refresh)
+    window.removeEventListener('pageshow', refresh)
     window.removeEventListener('online', refresh)
     window.removeEventListener('offline', onOffline)
     if (pushTimer) clearTimeout(pushTimer)

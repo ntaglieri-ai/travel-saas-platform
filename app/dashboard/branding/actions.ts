@@ -77,7 +77,7 @@ export async function saveAgency(input: AgencyInput, expectedAgency: string): Pr
 
   if (error) {
     console.error('[agency] Supabase update failed:', error.message)
-    return { ok: false, error: `Salvataggio non riuscito: ${error.message}` }
+    return { ok: false, error: 'Salvataggio non riuscito. Riprova.' }
   }
   if (!data) {
     return { ok: false, error: 'Il tuo account non ha i permessi per modificare questa agenzia.' }
