@@ -1,3 +1,4 @@
+import { headers } from 'next/headers'
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Geist, Instrument_Serif } from 'next/font/google'
@@ -18,12 +19,12 @@ const instrument = Instrument_Serif({
 
 export async function generateMetadata(): Promise<Metadata> {
   const agency = await getAgency()
-  const v = brandVersion(agency)
+  const v = brandVersion(agency) + (agency.id ? '&agenzia=' + agency.id : '')
   return {
     title: agency.name === DEFAULT_AGENCY.name ? agency.name : `${agency.name} — Diario di viaggio`,
     description: `Il tuo compagno di viaggio firmato ${agency.name}: itinerario, prenotazioni, luoghi da non perdere e promemoria intelligenti.`,
     applicationName: agency.name,
-    generator: 'v0.app',
+
     appleWebApp: {
       capable: true,
       title: agency.name,
@@ -60,6 +61,17 @@ export default async function RootLayout({
 }>) {
   const agency = await getAgency()
 
+  const shell = (await headers()).get('x-vd-shell')
+  const manifest =
+    (await headers()).get('x-vd-client') === 'auth'
+      ? null
+      : shell === 'staff'
+        ? agency.id
+          ? '/manifest.webmanifest?app=desk&agenzia=' + agency.id
+          : null
+        : shell === 'neutral' || !agency.id
+          ? null
+          : '/manifest.webmanifest' + (shell === agency.id ? '?agenzia=' + agency.id : '')
   return (
     <html
       lang="it"
@@ -67,13 +79,13 @@ export default async function RootLayout({
       // Inline on <html> so the very first paint already uses the agency colors.
       style={brandCssVars(agency)}
     >
-      <head><link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" /></head>
+      <head>{manifest && <link rel="manifest" href={manifest} crossOrigin="use-credentials" />}</head>
       <body className="antialiased">
         <AgencyProvider initialAgency={agency}>
           {children}
           <Toaster position="top-center" />
         </AgencyProvider>
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        {process.env.NEXT_PUBLIC_LOCAL_DESK !== '1' && process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   )

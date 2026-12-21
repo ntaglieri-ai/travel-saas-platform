@@ -1,7 +1,10 @@
 'use client'
+import { useAgency } from '@/components/agency-provider'
+import { BrandLogo } from '@/components/brand-logo'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 export function DeskHeader({ admin }: { admin: boolean }) {
+  const agency = useAgency()
   const path = usePathname(),
     home = path === '/dashboard',
     section = path.split('/')[2],
@@ -19,10 +22,8 @@ export function DeskHeader({ admin }: { admin: boolean }) {
     <header>
       <div className="brand-area">
         <Link className="logo" href="/dashboard">
-          🧭{' '}
-          <b>
-            Voyage<span>Desk</span>
-          </b>
+          <BrandLogo logoUrl={agency.logoUrl} name={agency.name} />
+          <b className="truncate max-w-[42vw]">{agency.name}</b>
         </Link>
         <span className="divider">|</span>
         <span className="page-indicator">{title}</span>

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
-import { redirect } from 'next/navigation'
+import { getAgency } from '@/lib/agency-server'
+import { identityId } from '@/lib/identity'
+import { notFound, redirect } from 'next/navigation'
 import { createSessionClient, safeNextPath } from '@/lib/supabase-session'
 import { LoginForm } from './login-form'
 
@@ -8,11 +10,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-type LoginPageProps = { searchParams: Promise<{ next?: string; error?: string }> }
+type LoginPageProps = { searchParams: Promise<{ agenzia?: string; next?: string; error?: string }> }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams
-  const next = safeNextPath(params.next)
+  const id = identityId(params.agenzia)
+  if (params.agenzia && (!id || (await getAgency()).id !== id)) notFound()
+  const next = id ? '/dashboard/avvio/' + id : safeNextPath(params.next)
 
   const supabase = await createSessionClient()
   const user = supabase ? (await supabase.auth.getUser()).data.user : null

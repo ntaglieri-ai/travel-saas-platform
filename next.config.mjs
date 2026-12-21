@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...(process.env.NEXT_PUBLIC_LOCAL_DESK === '1' ? { output: 'standalone' } : {}),
   experimental: { serverActions: { bodySizeLimit: '6mb' } },
   typescript: {
     ignoreBuildErrors: false,

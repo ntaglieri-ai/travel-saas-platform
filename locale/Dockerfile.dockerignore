@@ -1,0 +1,14 @@
+**
+!app/**
+!lib/**
+!components/**
+!public/**
+!next.config.mjs
+!proxy.ts
+!package.json
+!tsconfig.json
+!postcss.config.mjs
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+.env*
+**/.env*

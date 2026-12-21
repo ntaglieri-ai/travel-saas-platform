@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { staffContext } from '@/lib/staff'
 import { BrandingForm } from './branding-form'
 
-export const metadata: Metadata = { title: 'Brand & White-Label' }
+export const metadata: Metadata = { title: 'Impostazioni agenzia' }
 
 export default async function BrandingPage() {
   const staff = await staffContext()

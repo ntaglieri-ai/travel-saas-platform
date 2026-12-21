@@ -24,6 +24,7 @@ export function Share({
   const [selected, setSelected] = useState<string[]>([]),
     [busy, start] = useTransition()
   const [channel, setChannel] = useState('app')
+  if (process.env.NEXT_PUBLIC_LOCAL_DESK === '1') return <small>Disponibile solo su questo PC</small>
   return (
     <>
       <button

@@ -1,11 +1,19 @@
 import Link from 'next/link'
 import { staffContext } from '@/lib/staff'
-const photos = [
-  'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80',
-  'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1000&q=80',
-  'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1000&q=80',
-  'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1000&q=80',
-]
+const photos =
+  process.env.NEXT_PUBLIC_LOCAL_DESK === '1'
+    ? [
+        '/images/speicherstadt.png',
+        '/images/landungsbruecken.png',
+        '/images/elbphilharmonie.png',
+        '/images/speicherstadt.png',
+      ]
+    : [
+        'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80',
+        'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1000&q=80',
+        'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1000&q=80',
+        'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1000&q=80',
+      ]
 const modules = [
   [
     'catalogo',

@@ -1,4 +1,5 @@
 import './desk.css'
+import { DeskInstall } from '@/components/dashboard/desk-install'
 import { DeskHeader } from '@/components/dashboard/desk-header'
 import { ShieldX } from 'lucide-react'
 import type { Metadata } from 'next'
@@ -23,9 +24,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const session = await staffSession()
   if (!session) redirect('/login?next=/dashboard')
   if (session.unavailable)
-    return (
-      <main className="p-8">Configurazione multi-agenzia non disponibile. Verifica la migrazione Supabase.</main>
-    )
+    return <main className="p-8">Servizio temporaneamente non disponibile. Riprova tra poco.</main>
   const email = session.user.email ?? ''
   if (session.platform && !session.member) return <PlatformHome choices={session.choices} email={email} />
   if (!session.choices.length) return <NotAMember email={email} />
@@ -63,6 +62,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <AgencyProvider key={agency.id} initialAgency={agency}>
       <div className="vd-desk">
         <DeskHeader admin={staff.admin} />
+        {process.env.NEXT_PUBLIC_LOCAL_DESK === '1' && (
+          <div className="bg-amber-50 p-2 text-center text-xs text-amber-950">
+            Archivio locale · I viaggi sono consultabili solo su questo PC. I servizi esterni richiedono Internet.
+          </div>
+        )}
         <div className="workspace">
           <aside className="sidebar">
             <div className="sidebar-top">
@@ -77,7 +81,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
               ) : (
                 session.choices.length > 1 && picker
               )}
-              <a href="/" className="text-xs">
+              <DeskInstall />
+              <a href={'/?agenzia=' + agency.id} className="text-xs">
                 Portale ↗
               </a>
               <form action={signOut}>

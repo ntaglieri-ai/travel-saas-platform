@@ -85,7 +85,7 @@ export default function NewPassword() {
     return (
       <>
         <h1 className="font-serif text-5xl">Password aggiornata</h1>
-        <p role="status">Ora puoi accedere a VoyageDesk con la nuova password.</p>
+        <p role="status">Ora puoi accedere al gestionale con la nuova password.</p>
         <a className="rounded-full bg-primary p-3 text-center text-primary-foreground" href="/login">
           Accedi al gestionale
         </a>

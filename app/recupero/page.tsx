@@ -51,7 +51,7 @@ export default function RequestRecovery() {
     <>
       <h1 className="font-serif text-5xl">Recupera la password</h1>
       <p className="text-sm text-muted-foreground">
-        Inserisci l’email del tuo account VoyageDesk. Ti invieremo un link per scegliere una nuova password.
+        Inserisci l’email del tuo account. Ti invieremo un link per scegliere una nuova password.
       </p>
       <form onSubmit={submit} className="mt-3 grid gap-5 rounded-3xl border bg-card p-6">
         <label className="text-sm font-medium">

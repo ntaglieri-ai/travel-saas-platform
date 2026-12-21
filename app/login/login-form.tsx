@@ -1,5 +1,6 @@
 'use client'
 
+import { portalPath } from '@/lib/identity'
 import { ArrowLeft, Loader2, LockKeyhole, MailCheck } from 'lucide-react'
 import Link from 'next/link'
 import { useActionState, useId, useState } from 'react'
@@ -22,7 +23,7 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
       <header className="bg-primary text-primary-foreground">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3">
           <Link
-            href="/"
+            href={portalPath('/', agency.id)}
             className="-ml-2 flex items-center gap-2 rounded-full px-2 py-1.5 text-sm text-primary-foreground/80 transition-colors hover:bg-primary-foreground/10 hover:text-primary-foreground"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
@@ -30,7 +31,9 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
           </Link>
           <p className="flex min-w-0 items-center gap-2">
             <BrandLogo logoUrl={agency.logoUrl} name={agency.name} className="h-6" />
-            <span className="truncate font-serif text-xl leading-none tracking-tight">{agency.name}</span>
+            <span className="truncate font-serif text-xl leading-none tracking-tight">
+              {agency.id ? agency.name : 'Area riservata'}
+            </span>
           </p>
         </div>
       </header>
@@ -42,29 +45,37 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
             {mode === 'signin' ? 'Bentornato' : 'Crea il tuo accesso'}
           </h1>
           <p className="text-sm leading-relaxed text-muted-foreground text-pretty">
-            Il gestionale è riservato allo staff di {agency.name}. I viaggiatori aprono il proprio viaggio dalla home,
-            con codice e PIN.
+            Il gestionale è riservato allo staff {agency.id ? 'di ' + agency.name : 'dell’agenzia'}. I viaggiatori
+            aprono il proprio viaggio dalla home, con codice e PIN.
           </p>
         </div>
 
         <div className="rise-in flex flex-col gap-6 rounded-3xl border bg-card p-6">
-          <div role="tablist" aria-label="Accesso" className="grid grid-cols-2 gap-1 rounded-full bg-secondary p-1">
-            {(['signin', 'signup'] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={mode === value}
-                onClick={() => setMode(value)}
-                className={cn(
-                  'h-9 rounded-full text-sm font-medium transition-colors',
-                  mode === value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {value === 'signin' ? 'Accedi' : 'Crea account'}
-              </button>
-            ))}
-          </div>
+          {process.env.NEXT_PUBLIC_LOCAL_DESK !== '1' && (
+            <div
+              role="tablist"
+              aria-label="Accesso"
+              className="grid grid-cols-2 gap-1 rounded-full bg-secondary p-1"
+            >
+              {(['signin', 'signup'] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === value}
+                  onClick={() => setMode(value)}
+                  className={cn(
+                    'h-9 rounded-full text-sm font-medium transition-colors',
+                    mode === value
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {value === 'signin' ? 'Accedi' : 'Crea account'}
+                </button>
+              ))}
+            </div>
+          )}
 
           {linkError && (
             <p className="rounded-xl bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">
@@ -81,6 +92,7 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
 }
 
 function AuthForm({ mode, next }: { mode: Mode; next: string }) {
+  const agency = useAgency()
   const id = useId()
   const [state, action, pending] = useActionState<AuthState, FormData>(mode === 'signin' ? signIn : signUp, {})
 
@@ -116,7 +128,11 @@ function AuthForm({ mode, next }: { mode: Mode; next: string }) {
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Label htmlFor={`${id}-password`}>Password</Label>
-          {mode === "signin" && <Link href="/recupero" className="text-sm underline underline-offset-4">Password dimenticata?</Link>}
+          {process.env.NEXT_PUBLIC_LOCAL_DESK !== '1' && mode === 'signin' && (
+            <Link href={portalPath('/recupero', agency.id)} className="text-sm underline underline-offset-4">
+              Password dimenticata?
+            </Link>
+          )}
         </div>
         <Input
           id={`${id}-password`}

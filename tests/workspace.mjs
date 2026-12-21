@@ -27,6 +27,8 @@ insert into trips(id,agency_id,slug,pin_code,client_name,destination) values ('$
 await db.exec(readFileSync('supabase/migrations/20261220000100_agency_isolation.sql', 'utf8'))
 await db.exec(readFileSync('supabase/migrations/20261221000100_agency_workspace.sql', 'utf8'))
 await db.exec(readFileSync('supabase/migrations/20261221000300_desk.sql', 'utf8'))
+await db.exec(readFileSync('supabase/migrations/20261221000200_platform.sql', 'utf8'))
+await db.exec(readFileSync('supabase/migrations/20261221000400_identity.sql', 'utf8'))
 await login(u)
 const contact = await value(
   `insert into vd_clients(agency_id,name,phone) values ('${a}','Rossi','123') returning id`,
@@ -69,6 +71,13 @@ await assert.rejects(
   { code: '23503' },
 )
 await db.exec('reset role;set role anon')
+assert.deepEqual(Object.keys(await value(`select vd_identity('${a}')`)).sort(), [
+  'accent_color',
+  'logo_url',
+  'name',
+  'primary_color',
+])
+assert.equal(await value(`select vd_identity('${root}')`), null)
 assert.equal((await desk()).offers.length, 1)
 assert.ok(!JSON.stringify(await desk()).includes('private'))
 assert.equal((await value(`select vd_travel_desk('${foreignToken}')`)).offers.length, 0)

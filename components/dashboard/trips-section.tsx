@@ -196,14 +196,34 @@ function TripRow({ admin, trip, url, status, onQr, onDelete }: TripRowProps) {
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" className="h-9 rounded-full px-3.5" onClick={copy} disabled={!url}>
-          {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-          {copied ? 'Copiato' : 'Copia link'}
-        </Button>
-        <Button type="button" variant="outline" className="h-9 rounded-full px-3.5" onClick={onQr} disabled={!url}>
-          <QrCode aria-hidden="true" />
-          QR Code
-        </Button>
+        {process.env.NEXT_PUBLIC_LOCAL_DESK === '1' ? (
+          <a href={url} target="_blank" rel="noreferrer">
+            Anteprima su questo PC ↗
+          </a>
+        ) : (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-9 rounded-full px-3.5"
+              onClick={copy}
+              disabled={!url}
+            >
+              {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+              {copied ? 'Copiato' : 'Copia link'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-9 rounded-full px-3.5"
+              onClick={onQr}
+              disabled={!url}
+            >
+              <QrCode aria-hidden="true" />
+              QR Code
+            </Button>
+          </>
+        )}
         {admin && (
           <>
             <Button

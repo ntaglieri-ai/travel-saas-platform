@@ -1,9 +1,9 @@
 .vd-desk {
   --bg-app: #f1f5f9;
   --bg-white: #ffffff;
-  --bg-sidebar: #0f172a;
+  --bg-sidebar: color-mix(in srgb, var(--brand-primary) 55%, #0f172a);
   --bg-sidebar-hover: #1e293b;
-  --primary: #4f46e5;
+  --primary: color-mix(in srgb, var(--brand-primary) 70%, #0f172a);
   --primary-hover: #4338ca;
   --primary-light: #eef2ff;
   --primary-border: #c7d2fe;
@@ -23,7 +23,7 @@
   --background: white;
   --foreground: #1e293b;
   --primary-foreground: white;
-  --accent: #4f46e5;
+  --accent: var(--brand-accent);
   --muted-foreground: #64748b;
   font:
     13px/1.45 -apple-system,

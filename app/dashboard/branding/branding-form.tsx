@@ -143,7 +143,7 @@ export function BrandingForm({ initialAgency }: { initialAgency: Agency }) {
   return (
     <div>
       <div className="rise-in flex flex-col gap-3">
-        <p className="text-xs font-medium tracking-[0.24em] text-accent uppercase">Brand &amp; White-Label</p>
+        <p className="text-xs font-medium tracking-[0.24em] text-accent uppercase">Identità visiva</p>
         <h1 className="font-serif text-5xl leading-none text-balance sm:text-6xl">Impostazioni Agenzia</h1>
         <p className="max-w-xl text-sm leading-relaxed text-muted-foreground text-pretty">
           Nome, logo e colori dell’agenzia firmano ogni schermata dell’app e l’icona installata sul telefono dei
@@ -298,7 +298,6 @@ export function BrandingForm({ initialAgency }: { initialAgency: Agency }) {
           <FormSection eyebrow="06" title="Integrazioni & automazioni" description="Stato dei canali disponibili">
             <p>WhatsApp · Apertura conversazione con messaggio precompilato</p>
             <p>WhatsApp Cloud API e pubblicazione Meta · In programma</p>
-            <p>Dominio personalizzato · Da configurare</p>
           </FormSection>
 
           <div className="flex flex-col gap-3 rounded-3xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">

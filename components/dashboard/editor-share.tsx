@@ -5,6 +5,15 @@ import type { StaffTrip } from '@/lib/trips'
 import { tripLinkPath } from '@/lib/trip-token'
 export function EditorShare({ trip }: { trip: StaffTrip }) {
   const [url, setUrl] = useState('')
+  if (process.env.NEXT_PUBLIC_LOCAL_DESK === '1')
+    return (
+      <p id="condividi">
+        Viaggio locale.{' '}
+        <a href={tripLinkPath(trip.token)} target="_blank" rel="noreferrer" className="underline">
+          Apri su questo PC
+        </a>
+      </p>
+    )
   return (
     <div id="condividi" className="rounded-xl border bg-white p-4">
       <p className="mb-3">

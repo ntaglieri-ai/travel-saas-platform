@@ -1,3 +1,4 @@
+import { identityId } from './lib/identity'
 import { setTripCookie } from '@/lib/trip-session'
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
@@ -5,6 +6,27 @@ import { isTripToken, TRIP_APP_PATH, TRIP_LINK_PARAM, TRIP_TOKEN_COOKIE } from '
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+  const brand = identityId(request.nextUrl.searchParams.get('agenzia'))
+  if (
+    pathname === '/recupero' ||
+    pathname.startsWith('/recupero/') ||
+    pathname.startsWith('/icon-') ||
+    pathname === '/apple-icon' ||
+    pathname === '/manifest.webmanifest' ||
+    (pathname === '/' && brand && !request.nextUrl.searchParams.has(TRIP_LINK_PARAM))
+  ) {
+    const h = new Headers(request.headers)
+    h.set('x-vd-shell', brand || (pathname.startsWith('/recupero') ? 'neutral' : 'public'))
+    h.set(
+      'x-vd-client',
+      pathname.startsWith('/recupero')
+        ? 'auth'
+        : request.nextUrl.searchParams.get('app') === 'desk'
+          ? 'desk'
+          : 'travel',
+    )
+    return NextResponse.next({ request: { headers: h } })
+  }
   if (pathname === '/offline') {
     const headers = new Headers(request.headers)
     headers.set('x-vd-shell', 'neutral')
@@ -58,7 +80,13 @@ async function refreshStaffSession(request: NextRequest) {
 
   const forward = () => {
     const headers = new Headers(request.headers)
-    headers.set('x-vd-shell', 'neutral')
+    headers.set('x-vd-client', request.nextUrl.pathname === '/login' ? 'auth' : 'staff')
+    headers.set(
+      'x-vd-shell',
+      request.nextUrl.pathname.startsWith('/dashboard')
+        ? 'staff'
+        : identityId(request.nextUrl.searchParams.get('agenzia')) || 'neutral',
+    )
     return NextResponse.next({ request: { headers } })
   }
   let response = forward()
@@ -82,6 +110,8 @@ async function refreshStaffSession(request: NextRequest) {
     const login = request.nextUrl.clone()
     login.pathname = '/login'
     login.search = `?next=${encodeURIComponent(request.nextUrl.pathname)}`
+    const id = identityId(request.nextUrl.pathname.split('/dashboard/avvio/')[1])
+    if (id) login.searchParams.set('agenzia', id)
     return NextResponse.redirect(login)
   }
 
@@ -91,5 +121,18 @@ async function refreshStaffSession(request: NextRequest) {
 const isStaffPath = (pathname: string) => pathname.startsWith('/dashboard') || pathname.startsWith('/settings')
 
 export const config = {
-  matcher: ['/', '/offline', '/viaggio', '/dashboard/:path*', '/settings/:path*', '/login', '/auth/:path*'],
+  matcher: [
+    '/',
+    '/recupero/:path*',
+    '/manifest.webmanifest',
+    '/icon-192',
+    '/icon-512',
+    '/apple-icon',
+    '/offline',
+    '/viaggio',
+    '/dashboard/:path*',
+    '/settings/:path*',
+    '/login',
+    '/auth/:path*',
+  ],
 }
