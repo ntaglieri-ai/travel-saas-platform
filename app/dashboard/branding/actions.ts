@@ -1,8 +1,8 @@
 'use server'
 
-import { revalidatePath, updateTag } from 'next/cache'
-import { AGENCY_CACHE_TAG, AGENCY_COLUMNS, AGENCY_ID, agencyFromRow, normalizeHex, type Agency, type AgencyRow } from '@/lib/agency'
-import { createSessionClient } from '@/lib/supabase-session'
+import { revalidatePath } from 'next/cache'
+import { AGENCY_COLUMNS, agencyFromRow, normalizeHex, type Agency, type AgencyRow } from '@/lib/agency'
+import { staffContext } from '@/lib/staff'
 
 export type AgencyInput = {
   name: string
@@ -59,42 +59,30 @@ function validate(input: AgencyInput) {
   }
 }
 
-export async function saveAgency(input: AgencyInput): Promise<SaveAgencyResult> {
+export async function saveAgency(input: AgencyInput, expectedAgency: string): Promise<SaveAgencyResult> {
   const { fieldErrors, row } = validate(input)
   if (Object.keys(fieldErrors).length > 0) {
     return { ok: false, error: 'Controlla i campi evidenziati.', fieldErrors }
   }
 
-  const supabase = await createSessionClient()
-  if (!supabase) {
-    return {
-      ok: false,
-      error: 'Supabase non è configurato: aggiungi NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local.',
-    }
-  }
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return { ok: false, error: 'La sessione è scaduta: accedi di nuovo.' }
-
-  // RLS ("Members update own agency") lets the update through only for staff of this agency.
+  const staff = await staffContext()
+  if (!staff?.admin || staff.agency.id !== expectedAgency) return { ok: false, error: 'Accesso negato. Ricarica la pagina.' }
+  const supabase = staff.db
   const { data, error } = await supabase
     .from('agencies')
     .update(row)
-    .eq('id', AGENCY_ID)
+    .eq('id', staff.agency.id)
     .select(AGENCY_COLUMNS)
     .maybeSingle<AgencyRow>()
 
   if (error) {
     console.error('[agency] Supabase update failed:', error.message)
-    return { ok: false, error: `Salvataggio non riuscito: ${error.message}` }
+    return { ok: false, error: 'Salvataggio non riuscito. Riprova.' }
   }
   if (!data) {
     return { ok: false, error: 'Il tuo account non ha i permessi per modificare questa agenzia.' }
   }
 
-  // Layout, manifest and icons all read the cached row: expire it, then re-render the tree.
-  updateTag(AGENCY_CACHE_TAG)
   revalidatePath('/', 'layout')
   return { ok: true, agency: agencyFromRow(data) }
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useAgency } from '@/components/agency-provider'
 import { Check, Loader2, Plus } from 'lucide-react'
 import { useId, useState, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -38,6 +39,7 @@ export function CreateTripDialog({ open, onOpenChange, onCreated }: CreateTripDi
 
 function CreateTripForm({ onCreated }: { onCreated: (trip: StaffTrip) => void }) {
   const id = useId()
+  const agency = useAgency()
   const [draft, setDraft] = useState<TripInput>(EMPTY)
   const [preset, setPreset] = useState(DEFAULT_TRIP_COVER.id)
   const [errors, setErrors] = useState<Partial<Record<TripField, string>>>({})
@@ -54,7 +56,7 @@ function CreateTripForm({ onCreated }: { onCreated: (trip: StaffTrip) => void })
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     startTransition(async () => {
-      const result = await createTrip({ ...draft, coverUrl: customCover || presetCover.url })
+      const result = await createTrip({ ...draft, coverUrl: customCover || presetCover.url }, agency.id)
       if (!result.ok) {
         setErrors(result.fieldErrors ?? {})
         toast.error('Viaggio non creato', { description: result.error })

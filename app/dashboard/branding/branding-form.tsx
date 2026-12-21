@@ -92,7 +92,7 @@ export function BrandingForm({ initialAgency }: { initialAgency: Agency }) {
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     startSaving(async () => {
-      const result = await saveAgency(draft)
+      const result = await saveAgency(draft, initialAgency.id)
       if (!result.ok) {
         setErrors(result.fieldErrors ?? {})
         toast.error('Configurazione non salvata', { description: result.error })

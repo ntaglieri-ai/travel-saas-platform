@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
-import { getAgency } from '@/lib/agency-server'
+import { staffContext } from '@/lib/staff'
 import { BrandingForm } from './branding-form'
 
 export const metadata: Metadata = { title: 'Brand & White-Label' }
 
 export default async function BrandingPage() {
-  return <BrandingForm initialAgency={await getAgency()} />
+  const staff = await staffContext()
+  if (!staff?.admin) return <p>Solo gli amministratori possono modificare il marchio.</p>
+  return <BrandingForm key={staff.agency.id} initialAgency={staff.agency} />
 }

@@ -1,9 +1,10 @@
 'use server'
+import { setTripCookie } from '@/lib/trip-session'
 
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getServerSupabase } from '@/lib/supabase-server'
-import { isTripToken, setTripCookie, TRIP_APP_PATH } from '@/lib/trip-token'
+import { isTripToken, TRIP_APP_PATH } from '@/lib/trip-token'
 
 export type OpenTripState = {
   error?: string

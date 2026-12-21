@@ -10,6 +10,7 @@ import { ExploreTab, type ExploreView } from '@/components/explore/explore-tab'
 import { ReminderWatcher } from '@/components/reminder-watcher'
 import { ServiceWorkerRegister } from '@/components/service-worker-register'
 import { TripHeader } from '@/components/trip-header'
+import { AgencyProgram } from '@/components/trip/agency-program'
 import { TripTab } from '@/components/trip/trip-tab'
 import { ITEM_KINDS } from '@/lib/categories'
 import { itemsStore, usePersistentStore } from '@/lib/storage'
@@ -63,7 +64,11 @@ export function TravelApp() {
 
   const handleSave = (item: TripItem) => {
     const exists = items.some((existing) => existing.id === item.id)
-    itemsStore.set((prev) => (exists ? (prev || []).map((existing) => (existing.id === item.id ? item : existing)) : [...(prev || []), item]))
+    itemsStore.set((prev) =>
+      exists
+        ? (prev || []).map((existing) => (existing.id === item.id ? item : existing))
+        : [...(prev || []), item],
+    )
     toast.success(exists ? 'Modifiche salvate' : `${ITEM_KINDS[item.kind].short} aggiunto al viaggio`, {
       description: itemName(item),
     })
@@ -125,7 +130,9 @@ export function TravelApp() {
   const toggleVisited = (poi: PoiItem) => {
     itemsStore.set((prev) =>
       (prev || []).map((item) =>
-        item.id === poi.id && item.kind === 'poi' ? { ...item, status: item.status === 'done' ? 'todo' : 'done' } : item,
+        item.id === poi.id && item.kind === 'poi'
+          ? { ...item, status: item.status === 'done' ? 'todo' : 'done' }
+          : item,
       ),
     )
   }
@@ -136,12 +143,15 @@ export function TravelApp() {
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-5 pb-32">
         {tab === 'viaggio' && (
-          <TripTab
-            entries={entries}
-            onAdd={() => openEditor({ kind: editor.item ? 'trasporto' : editor.kind })}
-            onEdit={(item) => openEditor({ kind: item.kind, item })}
-            onDelete={handleDelete}
-          />
+          <>
+            <AgencyProgram />
+            <TripTab
+              entries={entries}
+              onAdd={() => openEditor({ kind: editor.item ? 'trasporto' : editor.kind })}
+              onEdit={(item) => openEditor({ kind: item.kind, item })}
+              onDelete={handleDelete}
+            />
+          </>
         )}
         {tab === 'aggiungi' && (
           <AddTab

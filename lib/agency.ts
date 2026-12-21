@@ -3,12 +3,6 @@
  * Server-only fetching lives in `lib/agency-server.ts`.
  */
 
-/** Demo agency until Supabase Auth decides which agency a visitor belongs to. */
-export const AGENCY_ID = '11111111-1111-1111-1111-111111111111'
-
-/** Cache tag for every read of the `agencies` row (layout, manifest, icons). */
-export const AGENCY_CACHE_TAG = 'agency'
-
 /** The original "luxury editorial" palette: maritime navy and Speicherstadt copper. */
 export const LUXURY_DEFAULT_COLORS = {
   primary: '#0F172A',
@@ -25,7 +19,7 @@ export type Agency = {
 }
 
 export const DEFAULT_AGENCY: Agency = {
-  id: AGENCY_ID,
+  id: '',
   name: 'Diario di viaggio',
   logoUrl: null,
   primaryColor: LUXURY_DEFAULT_COLORS.primary,

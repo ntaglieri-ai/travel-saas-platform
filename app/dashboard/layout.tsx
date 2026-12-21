@@ -5,9 +5,9 @@ import { redirect } from 'next/navigation'
 import { BrandLogo } from '@/components/brand-logo'
 import { DashboardNav } from '@/components/dashboard/dashboard-nav'
 import { Button } from '@/components/ui/button'
-import { AGENCY_ID } from '@/lib/agency'
-import { getAgency } from '@/lib/agency-server'
-import { createSessionClient } from '@/lib/supabase-session'
+import { staffContext, staffSession } from '@/lib/staff'
+import { AgencyProvider } from '@/components/agency-provider'
+import { switchAgency } from './switch'
 import { signOut } from '../login/actions'
 
 export const metadata: Metadata = {
@@ -17,19 +17,26 @@ export const metadata: Metadata = {
 
 /** Every /dashboard page: signed-in agency staff only, in a desktop back-office shell. */
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createSessionClient()
-  const user = supabase ? (await supabase.auth.getUser()).data.user : null
-  if (!supabase || !user) redirect('/login?next=/dashboard')
-
-  const [{ data: membership }, agency] = await Promise.all([
-    supabase.from('agency_members').select('role').eq('agency_id', AGENCY_ID).eq('user_id', user.id).maybeSingle(),
-    getAgency(),
-  ])
-  if (!membership) return <NotAMember email={user.email ?? ''} />
-
-  const email = user.email ?? ''
+  const session = await staffSession()
+  if (!session) redirect('/login?next=/dashboard')
+  if (session.unavailable) return <main className="p-8">Configurazione multi-agenzia non disponibile. Verifica la migrazione Supabase.</main>
+  const email = session.user.email ?? ''
+  if (!session.choices.length) return <NotAMember email={email} />
+  const picker = (
+    <form action={switchAgency} className="flex items-center gap-2 p-4">
+      <select aria-label="Agenzia" name="agency" defaultValue={session.member?.agency_id} className="min-w-0 rounded-lg bg-background p-2 text-foreground">
+        {session.choices.map(m => <option key={m.agency_id} value={m.agency_id}>{m.name}</option>)}
+      </select>
+      <Button type="submit" variant="secondary">Apri</Button>
+    </form>
+  )
+  if (!session.member) return <main className="mx-auto max-w-md py-16"><h1>Scegli agenzia</h1>{picker}</main>
+  const staff = await staffContext()
+  if (!staff) return <NotAMember email={email} />
+  const { agency } = staff
 
   return (
+    <AgencyProvider key={agency.id} initialAgency={agency}>
     <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside className="bg-primary text-primary-foreground lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
         <div className="flex items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-3 lg:px-5 lg:pt-6 lg:pb-8">
@@ -51,16 +58,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </form>
         </div>
 
+        {session.choices.length > 1 && picker}
         <DashboardNav className="overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible lg:px-3 lg:pb-0" />
 
         <div className="hidden flex-col gap-3 border-t border-primary-foreground/10 p-4 lg:flex">
-          <Link
+          <a
             href="/"
             className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm text-primary-foreground/65 transition-colors hover:text-primary-foreground"
           >
             <ExternalLink className="size-4" aria-hidden="true" />
             Vedi il portale
-          </Link>
+          </a>
           <div className="flex items-center justify-between gap-2 rounded-xl bg-primary-foreground/5 px-3 py-2.5">
             <span className="min-w-0 truncate text-xs text-primary-foreground/75" title={email}>
               {email}
@@ -81,6 +89,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
       <main className="mx-auto w-full max-w-6xl px-4 pt-8 pb-20 sm:px-8 lg:pt-12">{children}</main>
     </div>
+    </AgencyProvider>
   )
 }
 
