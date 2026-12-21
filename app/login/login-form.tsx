@@ -114,7 +114,10 @@ function AuthForm({ mode, next }: { mode: Mode; next: string }) {
         />
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor={`${id}-password`}>Password</Label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Label htmlFor={`${id}-password`}>Password</Label>
+          {mode === "signin" && <Link href="/recupero" className="text-sm underline underline-offset-4">Password dimenticata?</Link>}
+        </div>
         <Input
           id={`${id}-password`}
           name="password"
