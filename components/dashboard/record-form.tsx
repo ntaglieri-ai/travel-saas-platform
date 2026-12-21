@@ -26,6 +26,7 @@ export function RecordForm({
     <>
       <button
         type="button"
+        id={label === 'Nuova offerta' ? 'new-offers' : undefined}
         className={
           remove
             ? 'text-sm text-destructive cursor-pointer'

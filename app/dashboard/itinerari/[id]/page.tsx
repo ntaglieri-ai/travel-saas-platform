@@ -1,3 +1,7 @@
+import { STAFF_TRIP_COLUMNS, staffTripFromRow, type StaffTripRow } from '@/lib/trips'
+import { EditorShare } from '@/components/dashboard/editor-share'
+import { itDate } from '@/lib/desk'
+import { BrandLogo } from '@/components/brand-logo'
 import Link from 'next/link'
 import { staffContext } from '@/lib/staff'
 import { RecordForm } from '@/components/dashboard/record-form'
@@ -9,7 +13,7 @@ export default async function Editor({ params }: { params: Promise<{ id: string 
   const { id } = await params,
     agency = s.agency.id
   const [trip, stops, docs] = await Promise.all([
-    s.db.from('trips').select('client_name,destination,slug').eq('agency_id', agency).eq('id', id).single(),
+    s.db.from('trips').select(STAFF_TRIP_COLUMNS).eq('agency_id', agency).eq('id', id).single<StaffTripRow>(),
     s.db
       .from('vd_stops')
       .select('*')
@@ -39,49 +43,84 @@ export default async function Editor({ params }: { params: Promise<{ id: string 
     )
   }
   return (
-    <div className="grid gap-5">
-      <Link href="/dashboard/itinerari">← Viaggi e condivisione QR</Link>
-      <Title>{trip.data.destination}</Title>
-      <p>
-        {trip.data.client_name} · {trip.data.slug}
-      </p>
-      <p className="text-sm text-muted-foreground">
-        Le modifiche salvate saranno visibili al viaggiatore alla prossima sincronizzazione. Verifica il
-        destinatario prima di allegare documenti.
-      </p>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif text-3xl">Programma</h2>
-        {form()}
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid min-w-0 gap-4">
+        <Link href="/dashboard/itinerari">← Viaggi e condivisione QR</Link>
+        <Title>{trip.data.destination}</Title>
+        <p>
+          {trip.data.client_name} · {trip.data.slug}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Le modifiche salvate saranno visibili al viaggiatore alla prossima sincronizzazione. Verifica il
+          destinatario prima di allegare documenti.
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-serif text-3xl">Programma</h2>
+          {form()}
+        </div>
+        {!stops.data.length && <p>Inserisci la prima tappa del viaggio.</p>}
+        {stops.data.map((t) => (
+          <Row key={JSON.stringify(t)}>
+            <div className="mr-auto">
+              <strong>
+                {itDate(t.day)} · {t.at_time.slice(0, 5)} · {t.kind}
+              </strong>
+              <h3 className="font-serif text-2xl">{t.title}</h3>
+              <p className="whitespace-pre-line">{t.details}</p>
+            </div>
+            {form(t)}
+            <RecordForm {...scope} kind="stops" id={t.id} label="Elimina tappa" remove />
+          </Row>
+        ))}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-serif text-3xl">Documenti e voucher</h2>
+          <RecordForm {...scope} kind="documents" label="Allega PDF">
+            <label>
+              PDF fino a 5 MB
+              <input className="block w-full py-4" type="file" name="pdf" accept="application/pdf" required />
+            </label>
+          </RecordForm>
+        </div>
+        {docs.data.map((d) => (
+          <Row key={d.id}>
+            {d.filename}
+            <RecordForm {...scope} kind="documents" id={d.id} remove label="Elimina PDF" />
+          </Row>
+        ))}
+        <EditorShare trip={staffTripFromRow(trip.data)} />
       </div>
-      {!stops.data.length && <p>Inserisci la prima tappa del viaggio.</p>}
-      {stops.data.map((t) => (
-        <Row key={JSON.stringify(t)}>
-          <div className="mr-auto">
-            <strong>
-              {t.day} · {t.at_time.slice(0, 5)} · {t.kind}
-            </strong>
-            <h3 className="font-serif text-2xl">{t.title}</h3>
-            <p className="whitespace-pre-line">{t.details}</p>
+      <aside className="phone" aria-label="Anteprima Web-App">
+        <div className="grid gap-2 p-5 text-white" style={{ background: s.agency.primaryColor }}>
+          <small>ANTEPRIMA WEB-APP · DATI SALVATI</small>
+          <div className="flex items-center gap-2">
+            <BrandLogo name={s.agency.name} logoUrl={s.agency.logoUrl} />
+            {s.agency.name}
           </div>
-          {form(t)}
-          <RecordForm {...scope} kind="stops" id={t.id} label="Elimina tappa" remove />
-        </Row>
-      ))}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif text-3xl">Documenti e voucher</h2>
-        <RecordForm {...scope} kind="documents" label="Allega PDF">
-          <label>
-            PDF fino a 5 MB
-            <input className="block w-full py-4" type="file" name="pdf" accept="application/pdf" required />
-          </label>
-        </RecordForm>
-      </div>
-      {docs.data.map((d) => (
-        <Row key={d.id}>
-          {d.filename}
-          <RecordForm {...scope} kind="documents" id={d.id} remove label="Elimina PDF" />
-        </Row>
-      ))}
+          <strong className="text-2xl">{trip.data.destination}</strong>
+          <span>{trip.data.client_name}</span>
+        </div>
+        <div className="grid gap-3 p-4">
+          <h2 className="text-base font-bold">Programma dell’agenzia</h2>
+          {!stops.data.length && <p>Le tappe appariranno qui dopo il salvataggio.</p>}
+          {stops.data.map((t, i) => (
+            <div className="border-t pt-3 wrap-anywhere" key={t.id}>
+              {stops.data![i - 1]?.day !== t.day && <p className="mb-2 font-semibold">{itDate(t.day)}</p>}
+              <small style={{ color: s.agency.primaryColor }}>
+                {t.at_time.slice(0, 5)} · {t.kind}
+              </small>
+              <p className="font-bold">{t.title}</p>
+              <p className="whitespace-pre-line">{t.details}</p>
+            </div>
+          ))}
+          {!!docs.data.length && <strong>Documenti e voucher</strong>}
+          {docs.data.map((d) => (
+            <span className="wrap-anywhere" key={d.id}>
+              ↓ {d.filename}
+            </span>
+          ))}
+          {s.agency.emergencyPhone && <p>Assistenza · {s.agency.emergencyPhone}</p>}
+        </div>
+      </aside>
     </div>
   )
 }

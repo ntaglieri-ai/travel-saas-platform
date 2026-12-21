@@ -13,6 +13,7 @@ import {
   Settings2,
   TriangleAlert,
 } from 'lucide-react'
+import { profileFields, portalFields } from '@/lib/desk'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useState, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -29,6 +30,14 @@ import { saveAgency, type AgencyField, type AgencyInput } from './actions'
 const ALABASTER = '#F8FAFC'
 
 const toInput = (agency: Agency): AgencyInput => ({
+  ...(Object.fromEntries(Object.keys(profileFields).map((k) => [k, agency.profile?.[k] || ''])) as Record<
+    keyof typeof profileFields,
+    string
+  >),
+  ...(Object.fromEntries(Object.keys(portalFields).map((k) => [k, agency.portals?.[k] || ''])) as Record<
+    keyof typeof portalFields,
+    string
+  >),
   name: agency.name,
   logoUrl: agency.logoUrl ?? '',
   primaryColor: agency.primaryColor,
@@ -39,6 +48,7 @@ const toInput = (agency: Agency): AgencyInput => ({
 /** Normalized form of the draft, for dirty-checking against what is saved. */
 const fingerprint = (input: AgencyInput) =>
   JSON.stringify([
+    ...Object.values(input),
     input.name.trim(),
     input.logoUrl.trim(),
     normalizeHex(input.primaryColor) ?? input.primaryColor,
@@ -75,13 +85,18 @@ export function BrandingForm({ initialAgency }: { initialAgency: Agency }) {
   const update = (field: AgencyField, value: string) => {
     setDraft((prev) => ({ ...prev, [field]: value }))
     const hex = normalizeHex(value)
-    if (hex && (field === 'primaryColor' || field === 'accentColor')) setLastValid((prev) => ({ ...prev, [field]: hex }))
+    if (hex && (field === 'primaryColor' || field === 'accentColor'))
+      setLastValid((prev) => ({ ...prev, [field]: hex }))
     setJustSaved(false)
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }))
   }
 
   const restoreLuxury = () => {
-    setDraft((prev) => ({ ...prev, primaryColor: LUXURY_DEFAULT_COLORS.primary, accentColor: LUXURY_DEFAULT_COLORS.accent }))
+    setDraft((prev) => ({
+      ...prev,
+      primaryColor: LUXURY_DEFAULT_COLORS.primary,
+      accentColor: LUXURY_DEFAULT_COLORS.accent,
+    }))
     setErrors((prev) => ({ ...prev, primaryColor: undefined, accentColor: undefined }))
     setJustSaved(false)
     toast('Palette Luxury ripristinata', {
@@ -91,6 +106,7 @@ export function BrandingForm({ initialAgency }: { initialAgency: Agency }) {
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
+    if (saving || !dirty) return
     startSaving(async () => {
       const result = await saveAgency(draft, initialAgency.id)
       if (!result.ok) {
@@ -111,42 +127,89 @@ export function BrandingForm({ initialAgency }: { initialAgency: Agency }) {
     })
   }
 
+  function extraFields(keys: (keyof typeof portalFields | keyof typeof profileFields)[]) {
+    return keys.map((k) => (
+      <TextField
+        key={k}
+        label={{ ...profileFields, ...portalFields }[k]}
+        value={draft[k]}
+        error={errors[k]}
+        onChange={(v) => update(k, v)}
+      />
+    ))
+  }
   const previewName = draft.name.trim() || 'Nome agenzia'
 
   return (
-      <div>
-        <div className="rise-in flex flex-col gap-3">
-          <p className="text-xs font-medium tracking-[0.24em] text-accent uppercase">Brand &amp; White-Label</p>
-          <h1 className="font-serif text-5xl leading-none text-balance sm:text-6xl">Il tuo marchio</h1>
-          <p className="max-w-xl text-sm leading-relaxed text-muted-foreground text-pretty">
-            Nome, logo e colori dell’agenzia firmano ogni schermata dell’app e l’icona installata sul telefono dei
-            viaggiatori. L’anteprima si aggiorna mentre scrivi; nulla cambia finché non salvi.
-          </p>
-        </div>
+    <div>
+      <div className="rise-in flex flex-col gap-3">
+        <p className="text-xs font-medium tracking-[0.24em] text-accent uppercase">Brand &amp; White-Label</p>
+        <h1 className="font-serif text-5xl leading-none text-balance sm:text-6xl">Impostazioni Agenzia</h1>
+        <p className="max-w-xl text-sm leading-relaxed text-muted-foreground text-pretty">
+          Nome, logo e colori dell’agenzia firmano ogni schermata dell’app e l’icona installata sul telefono dei
+          viaggiatori. L’anteprima si aggiorna mentre scrivi; nulla cambia finché non salvi.
+        </p>
+      </div>
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-          <aside className="lg:sticky lg:top-8 lg:order-2" aria-label="Anteprima live">
-            <LivePreview
-              name={previewName}
-              logoUrl={draft.logoUrl.trim() || null}
-              phone={draft.emergencyPhone.trim()}
-              primaryColor={primaryColor}
-              accentColor={accentColor}
-              dirty={dirty}
+      <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+        <aside className="lg:sticky lg:top-8 lg:order-2" aria-label="Anteprima live">
+          <LivePreview
+            name={previewName}
+            logoUrl={draft.logoUrl.trim() || null}
+            phone={draft.emergencyPhone.trim()}
+            primaryColor={primaryColor}
+            accentColor={accentColor}
+            dirty={dirty}
+          />
+        </aside>
+
+        <form id="desk-settings" onSubmit={submit} noValidate className="flex flex-col gap-6 lg:order-1">
+          <FormSection
+            eyebrow="01"
+            title="Profilo & Brand Agenzia"
+            description="Come l’agenzia si presenta nell’header e nell’app installata."
+          >
+            <TextField
+              label="Nome agenzia"
+              value={draft.name}
+              onChange={(value) => update('name', value)}
+              error={errors.name}
+              placeholder="Es. Atelier Viaggi"
+              maxLength={80}
+              autoComplete="organization"
             />
-          </aside>
-
-          <form onSubmit={submit} noValidate className="flex flex-col gap-6 lg:order-1">
-            <FormSection eyebrow="01" title="Identità" description="Come l’agenzia si presenta nell’header e nell’app installata.">
-              <TextField
-                label="Nome agenzia"
-                value={draft.name}
-                onChange={(value) => update('name', value)}
-                error={errors.name}
-                placeholder="Es. Atelier Viaggi"
-                maxLength={60}
-                autoComplete="organization"
+            <label className="grid gap-2 font-semibold">
+              Carica logo PNG o JPG
+              <input
+                type="file"
+                accept="image/png,image/jpeg"
+                className="rounded-lg border p-3"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0]
+                  if (!file) return
+                  try {
+                    if (file.size > 5000000 || !['image/png', 'image/jpeg'].includes(file.type)) throw Error()
+                    const img = await createImageBitmap(file)
+                    const canvas = document.createElement('canvas'),
+                      scale = Math.min(512 / Math.max(img.width, img.height), 1)
+                    canvas.width = Math.max(1, Math.round(img.width * scale))
+                    canvas.height = Math.max(1, Math.round(img.height * scale))
+                    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+                    img.close()
+                    const url = canvas.toDataURL(file.type, 0.86)
+                    if (url.length > 480000) throw Error()
+                    update('logoUrl', url)
+                  } catch {
+                    toast.error('Usa un logo PNG o JPG leggero, consigliato 512 × 512 px.')
+                  }
+                }}
               />
+            </label>
+            {draft.logoUrl.startsWith('data:') ? (
+              <button type="button" className="underline" onClick={() => update('logoUrl', '')}>
+                Rimuovi logo caricato
+              </button>
+            ) : (
               <TextField
                 label="URL logo"
                 value={draft.logoUrl}
@@ -157,91 +220,117 @@ export function BrandingForm({ initialAgency }: { initialAgency: Agency }) {
                 inputMode="url"
                 hint="PNG o SVG con sfondo trasparente, pensato per stare su un fondo color primario. Vuoto = ancora."
               />
-            </FormSection>
+            )}
+            {extraFields(['slogan', 'address', 'email'])}
+          </FormSection>
 
-            <FormSection
-              eyebrow="02"
-              title="Palette"
-              description="Il primario colora header e pulsanti principali; l’accento firma dettagli, icone e indicatori."
-              action={
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-9 rounded-full px-3.5"
-                  onClick={restoreLuxury}
-                  disabled={isLuxury}
-                >
-                  <RotateCcw aria-hidden="true" />
-                  Ripristina stile Luxury Default
-                </Button>
-              }
-            >
-              <ColorField
-                label="Colore primario"
-                value={draft.primaryColor}
-                color={primaryColor}
-                onChange={(value) => update('primaryColor', value)}
-                error={errors.primaryColor}
-                fallback={LUXURY_DEFAULT_COLORS.primary}
-              />
-              <ColorField
-                label="Colore accento"
-                value={draft.accentColor}
-                color={accentColor}
-                onChange={(value) => update('accentColor', value)}
-                error={errors.accentColor}
-                fallback={LUXURY_DEFAULT_COLORS.accent}
-                warning={
-                  contrastRatio(accentColor, ALABASTER) < 3
-                    ? `Sullo sfondo chiaro dell’app l’accento è poco leggibile (${contrastRatio(accentColor, ALABASTER).toFixed(1)}:1). Scegli una tonalità più scura.`
-                    : undefined
-                }
-              />
-            </FormSection>
-
-            <FormSection eyebrow="03" title="Assistenza" description="Il numero che i viaggiatori chiamano dalla scheda Avvisi.">
-              <TextField
-                label="Telefono emergenze"
-                value={draft.emergencyPhone}
-                onChange={(value) => update('emergencyPhone', value)}
-                error={errors.emergencyPhone}
-                placeholder="+39 333 000 0000"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-              />
-            </FormSection>
-
-            <div className="flex flex-col gap-3 rounded-3xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-muted-foreground" aria-live="polite">
-                {saving
-                  ? 'Salvataggio in corso…'
-                  : justSaved
-                    ? 'Configurazione salvata: l’app è già aggiornata.'
-                    : dirty
-                      ? 'Hai modifiche non salvate.'
-                      : 'Tutto salvato.'}
-              </p>
+          <FormSection
+            eyebrow="02"
+            title="Palette"
+            description="Il primario colora header e pulsanti principali; l’accento firma dettagli, icone e indicatori."
+            action={
               <Button
-                type="submit"
-                size="lg"
-                disabled={saving || (!dirty && !justSaved)}
-                className={cn(
-                  'h-12 rounded-full px-6 text-base transition-colors',
-                  justSaved && 'bg-accent text-accent-foreground disabled:opacity-100',
-                )}
+                type="button"
+                variant="outline"
+                className="h-9 rounded-full px-3.5"
+                onClick={restoreLuxury}
+                disabled={isLuxury}
               >
-                {saving ? (
-                  <Loader2 className="animate-spin" aria-hidden="true" />
-                ) : justSaved ? (
-                  <Check aria-hidden="true" />
-                ) : null}
-                {saving ? 'Salvataggio…' : justSaved ? 'Salvato' : 'Salva configurazione'}
+                <RotateCcw aria-hidden="true" />
+                Ripristina stile Luxury Default
               </Button>
-            </div>
-          </form>
-        </div>
+            }
+          >
+            <ColorField
+              label="Colore primario"
+              value={draft.primaryColor}
+              color={primaryColor}
+              onChange={(value) => update('primaryColor', value)}
+              error={errors.primaryColor}
+              fallback={LUXURY_DEFAULT_COLORS.primary}
+            />
+            <ColorField
+              label="Colore accento"
+              value={draft.accentColor}
+              color={accentColor}
+              onChange={(value) => update('accentColor', value)}
+              error={errors.accentColor}
+              fallback={LUXURY_DEFAULT_COLORS.accent}
+              warning={
+                contrastRatio(accentColor, ALABASTER) < 3
+                  ? `Sullo sfondo chiaro dell’app l’accento è poco leggibile (${contrastRatio(accentColor, ALABASTER).toFixed(1)}:1). Scegli una tonalità più scura.`
+                  : undefined
+              }
+            />
+          </FormSection>
+
+          <FormSection
+            eyebrow="03"
+            title="Assistenza"
+            description="Il numero che i viaggiatori chiamano dalla scheda Avvisi."
+          >
+            <TextField
+              label="Telefono emergenze"
+              value={draft.emergencyPhone}
+              onChange={(value) => update('emergencyPhone', value)}
+              error={errors.emergencyPhone}
+              placeholder="+39 333 000 0000"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+            />
+          </FormSection>
+          <FormSection
+            eyebrow="04"
+            title="Canali diretti & social"
+            description="Visibili nella scheda Assistenza della Web-App."
+          >
+            {extraFields(['whatsapp', 'instagram', 'facebook', 'website'])}
+          </FormSection>
+          <span id="fornitori" />
+          <FormSection
+            eyebrow="05"
+            title="Portali operativi"
+            description="Solo per lo staff. Inserisci i link HTTPS dei fornitori, senza credenziali o token."
+          >
+            {extraFields(Object.keys(portalFields) as (keyof typeof portalFields)[])}
+          </FormSection>
+          <FormSection eyebrow="06" title="Integrazioni & automazioni" description="Stato dei canali disponibili">
+            <p>WhatsApp · Apertura conversazione con messaggio precompilato</p>
+            <p>WhatsApp Cloud API e pubblicazione Meta · In programma</p>
+            <p>Dominio personalizzato · Da configurare</p>
+          </FormSection>
+
+          <div className="flex flex-col gap-3 rounded-3xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {saving
+                ? 'Salvataggio in corso…'
+                : justSaved
+                  ? 'Configurazione salvata: l’app è già aggiornata.'
+                  : dirty
+                    ? 'Hai modifiche non salvate.'
+                    : 'Tutto salvato.'}
+            </p>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={saving || (!dirty && !justSaved)}
+              className={cn(
+                'h-12 rounded-full px-6 text-base transition-colors',
+                justSaved && 'bg-accent text-accent-foreground disabled:opacity-100',
+              )}
+            >
+              {saving ? (
+                <Loader2 className="animate-spin" aria-hidden="true" />
+              ) : justSaved ? (
+                <Check aria-hidden="true" />
+              ) : null}
+              {saving ? 'Salvataggio…' : justSaved ? 'Salvato' : 'Salva configurazione'}
+            </Button>
+          </div>
+        </form>
       </div>
+    </div>
   )
 }
 
@@ -393,7 +482,9 @@ function LivePreview({ name, logoUrl, phone, primaryColor, accentColor, dirty }:
             dirty ? 'bg-accent/10 text-accent' : 'bg-secondary text-muted-foreground',
           )}
         >
-          <span className={cn('size-1.5 rounded-full', dirty ? 'animate-pulse bg-accent' : 'bg-muted-foreground/50')} />
+          <span
+            className={cn('size-1.5 rounded-full', dirty ? 'animate-pulse bg-accent' : 'bg-muted-foreground/50')}
+          />
           {dirty ? 'Non salvata' : 'Come in app'}
         </span>
       </div>
@@ -415,9 +506,13 @@ function LivePreview({ name, logoUrl, phone, primaryColor, accentColor, dirty }:
 
         <div className="flex flex-col gap-4 px-4 pt-5 pb-4">
           <div className="flex flex-col gap-1.5">
-            <p className="text-[10px] font-medium tracking-[0.24em] text-accent uppercase transition-colors">Il tuo viaggio</p>
+            <p className="text-[10px] font-medium tracking-[0.24em] text-accent uppercase transition-colors">
+              Il tuo viaggio
+            </p>
             <p className="font-serif text-4xl leading-none">Itinerario</p>
-            <p className="text-xs leading-relaxed text-muted-foreground">Voli, hotel e prenotazioni in ordine di orario.</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Voli, hotel e prenotazioni in ordine di orario.
+            </p>
           </div>
 
           <div className="flex items-center gap-3 rounded-2xl border bg-card p-3">
@@ -452,7 +547,10 @@ function LivePreview({ name, logoUrl, phone, primaryColor, accentColor, dirty }:
             { icon: Compass, label: 'Esplora' },
             { icon: Bell, label: 'Avvisi' },
           ].map(({ icon: Icon, label, active, add }) => (
-            <span key={label} className={cn('relative flex flex-col items-center gap-1 pt-1', active && 'text-foreground')}>
+            <span
+              key={label}
+              className={cn('relative flex flex-col items-center gap-1 pt-1', active && 'text-foreground')}
+            >
               {active && <span className="absolute -top-1.5 h-0.5 w-6 rounded-full bg-accent" aria-hidden="true" />}
               <span
                 className={cn(

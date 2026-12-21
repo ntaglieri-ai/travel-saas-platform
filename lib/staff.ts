@@ -49,7 +49,11 @@ export const staffContext = cache(async () => {
   const session = await staffSession()
   if (!session?.member) return null
   const { db, member } = session
-  const { data } = await db.from('agencies').select(AGENCY_COLUMNS).eq('id', member.agency_id).single<AgencyRow>()
+  const { data } = await db
+    .from('agencies')
+    .select(AGENCY_COLUMNS + ',desk_profile,desk_portals')
+    .eq('id', member.agency_id)
+    .single<AgencyRow>()
   if (!data) return null
   return { db, agency: agencyFromRow(data), admin: ['agency_admin', 'platform_admin'].includes(member.role) }
 })

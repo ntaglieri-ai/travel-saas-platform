@@ -38,7 +38,17 @@ export async function POST(request: NextRequest) {
   if (error) return reply(503)
   if (!data) return reply(401)
   const { clientName, destination, tagline, coverUrl } = data
-  const program = await db.rpc('vd_program', { p_token: token })
+  const [program, desk] = await Promise.all([
+    db.rpc('vd_program', { p_token: token }),
+    db.rpc('vd_travel_desk', { p_token: token }),
+  ])
   if (program.error && program.error.code !== 'PGRST202') return reply(503)
-  return reply(200, { program: program.data, clientName, destination, tagline, coverUrl, data: data.data })
+  return reply(200, {
+    program: program.data ? { ...program.data, desk: desk.data } : undefined,
+    clientName,
+    destination,
+    tagline,
+    coverUrl,
+    data: data.data,
+  })
 }

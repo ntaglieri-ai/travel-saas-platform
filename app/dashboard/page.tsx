@@ -1,38 +1,78 @@
 import Link from 'next/link'
-import { ArrowUpRight, Tags, Users, MapPinned, Palette } from 'lucide-react'
 import { staffContext } from '@/lib/staff'
+const photos = [
+  'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80',
+  'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1000&q=80',
+  'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1000&q=80',
+  'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1000&q=80',
+]
 const modules = [
-  ['catalogo', 'Catalogo promozioni', 'Prepara le offerte, imposta quote e posti e controlla le scadenze.', Tags],
-  ['clienti', 'CRM clienti e portali', 'Segui le richieste dal preventivo al viaggio confermato.', Users],
-  ['itinerari', 'Editor itinerari', 'Crea un portale, organizza le tappe e condividi voucher e QR.', MapPinned],
-  ['branding', 'Impostazioni agenzia', 'Personalizza logo, colori e assistenza per chi viaggia.', Palette],
-] as const
-export default async function Home() {
+  [
+    'catalogo',
+    '✨ Pacchetti pronti',
+    'Catalogo Promozioni',
+    'Prepara pacchetti e offerte stagionali da condividere su WhatsApp o nella Web-App.',
+  ],
+  [
+    'clienti',
+    '👥 Gestione & B2B',
+    'CRM Clienti & Portali',
+    'Rubrica viaggiatori, scadenze passaporti, pagamenti e accesso ai portali professionali.',
+  ],
+  [
+    'itinerari',
+    '🗺️ Tailor-Made & App',
+    'Editor Itinerario',
+    'Organizza il viaggio giorno per giorno con voli, hotel, voucher e anteprima mobile.',
+  ],
+  [
+    'branding',
+    '🏢 Brand & Canali',
+    'Impostazioni Agenzia',
+    'Personalizza logo, colori, assistenza e canali social mostrati ai viaggiatori.',
+  ],
+]
+export default async function Dashboard() {
   const staff = await staffContext()
   if (!staff) return null
+  const { count, error } = await staff.db
+    .from('trips')
+    .select('id', { head: true, count: 'exact' })
+    .eq('agency_id', staff.agency.id)
   return (
-    <>
-      <p className="text-xs uppercase tracking-[.24em] text-accent">Area agenzia</p>
-      <h1 className="my-6 font-serif text-5xl sm:text-6xl">{staff.agency.name}</h1>
-      <div className="grid gap-5 md:grid-cols-2">
-        {modules.map(([path, title, copy, Icon], i) => (
-          <Link
-            key={path}
-            href={'/dashboard/' + path}
-            className="group rounded-3xl border bg-card p-7 transition hover:border-accent focus-visible:ring"
-          >
-            <div className="flex items-center justify-between text-accent">
-              <Icon />
-              <span className="text-xs tracking-widest">0{i + 1}</span>
+    <div className="home-main">
+      <div className="home-welcome">
+        <div>
+          <h1>Benvenuti in {staff.agency.name}</h1>
+          <p>
+            Seleziona un’area operativa per gestire proposte di viaggio, clienti, pacchetti promozionali o
+            impostazioni.
+          </p>
+        </div>
+        <Link
+          className="rounded-[10px] border bg-white px-3.5 py-2 text-xs text-slate-600"
+          href="/dashboard/itinerari"
+        >
+          📱 Web-App Clienti ·{' '}
+          <strong>{error ? 'Verifica viaggi' : count === 1 ? '1 viaggio' : count + ' viaggi'}</strong>
+        </Link>
+      </div>
+      <div className="home-grid">
+        {modules.map(([path, badge, title, copy], i) => (
+          <Link className="hero-tile" key={path} href={'/dashboard/' + path}>
+            <div className="hero-tile-bg" style={{ backgroundImage: 'url("' + photos[i] + '")' }} />
+            <div className="hero-tile-overlay" />
+            <span className="tile-arrow" aria-hidden>
+              {i === 3 ? '⚙️' : '↗'}
+            </span>
+            <div className="hero-tile-content">
+              <span className="tile-badge">{badge}</span>
+              <h2>{title}</h2>
+              <p>{copy}</p>
             </div>
-            <h2 className="mt-10 flex items-center justify-between gap-2 font-serif text-3xl">
-              {title}
-              <ArrowUpRight className="shrink-0 transition group-hover:translate-x-1" />
-            </h2>
-            <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">{copy}</p>
           </Link>
         ))}
       </div>
-    </>
+    </div>
   )
 }

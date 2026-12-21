@@ -41,7 +41,15 @@ export function TripsSection({
   const [qrTrip, setQrTrip] = useState<StaffTrip | null>(null)
   const [deleting, setDeleting] = useState<StaffTrip | null>(null)
 
-  useEffect(() => setOrigin(window.location.origin), [])
+  useEffect(() => {
+    setOrigin(window.location.origin)
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('nuovo') === '1') {
+      setCreating(true)
+      url.searchParams.delete('nuovo')
+      history.replaceState(history.state, '', url.pathname + url.search)
+    }
+  }, [])
   useEffect(() => setTrips(initialTrips), [initialTrips])
 
   const linkFor = (trip: StaffTrip) => (origin ? `${origin}${tripLinkPath(trip.token)}` : '')
@@ -65,6 +73,7 @@ export function TripsSection({
           type="button"
           size="lg"
           className="h-11 shrink-0 rounded-full px-5"
+          id="create-trip"
           onClick={() => setCreating(true)}
         >
           <Plus aria-hidden="true" />

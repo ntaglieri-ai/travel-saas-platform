@@ -1,4 +1,6 @@
-import { ExternalLink, LogOut, ShieldX } from 'lucide-react'
+import './desk.css'
+import { DeskHeader } from '@/components/dashboard/desk-header'
+import { ShieldX } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -59,67 +61,54 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <AgencyProvider key={agency.id} initialAgency={agency}>
-      <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <aside className="bg-primary text-primary-foreground lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
-          <div className="flex items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-3 lg:px-5 lg:pt-6 lg:pb-8">
-            <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
-              <BrandLogo logoUrl={agency.logoUrl} name={agency.name} className="h-7" />
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate font-serif text-2xl leading-none tracking-tight">{agency.name}</span>
-                <span className="mt-1 text-[10px] font-medium tracking-[0.24em] text-accent uppercase">
-                  Gestionale
-                </span>
-              </span>
-            </Link>
-            <form action={signOut} className="lg:hidden">
-              <button
-                type="submit"
-                className="flex size-9 items-center justify-center rounded-full text-primary-foreground/75 transition-colors hover:bg-primary-foreground/10 hover:text-primary-foreground"
-              >
-                <LogOut className="size-4" aria-hidden="true" />
-                <span className="sr-only">Esci ({email})</span>
-              </button>
-            </form>
-          </div>
-
-          {session.platform ? (
-            <form action={leaveAgency} className="px-5 pb-4">
-              <button className="cursor-pointer text-sm underline underline-offset-4">
-                ← Super Admin · Agenzie
-              </button>
-            </form>
-          ) : (
-            session.choices.length > 1 && picker
-          )}
-          <DashboardNav className="overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible lg:px-3 lg:pb-0" />
-
-          <div className="hidden flex-col gap-3 border-t border-primary-foreground/10 p-4 lg:flex">
-            <a
-              href="/"
-              className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm text-primary-foreground/65 transition-colors hover:text-primary-foreground"
-            >
-              <ExternalLink className="size-4" aria-hidden="true" />
-              Vedi il portale
-            </a>
-            <div className="flex items-center justify-between gap-2 rounded-xl bg-primary-foreground/5 px-3 py-2.5">
-              <span className="min-w-0 truncate text-xs text-primary-foreground/75" title={email}>
-                {email}
-              </span>
+      <div className="vd-desk">
+        <DeskHeader admin={staff.admin} />
+        <div className="workspace">
+          <aside className="sidebar">
+            <div className="sidebar-top">
+              <p className="nav-label">Menu Principale</p>
+              <DashboardNav />
+            </div>
+            <div className="flex items-center px-4 py-2 gap-3 lg:mt-auto lg:flex-wrap whitespace-nowrap">
+              {session.platform ? (
+                <form action={leaveAgency}>
+                  <button className="text-xs text-slate-300">← Super Admin</button>
+                </form>
+              ) : (
+                session.choices.length > 1 && picker
+              )}
+              <a href="/" className="text-xs">
+                Portale ↗
+              </a>
               <form action={signOut}>
-                <button
-                  type="submit"
-                  title="Esci"
-                  className="flex size-8 items-center justify-center rounded-full text-primary-foreground/75 transition-colors hover:bg-primary-foreground/10 hover:text-primary-foreground"
-                >
-                  <LogOut className="size-4" aria-hidden="true" />
-                  <span className="sr-only">Esci</span>
+                <button title={email} className="text-xs">
+                  Esci
                 </button>
               </form>
             </div>
-          </div>
-        </aside>
-
-        <main className="mx-auto w-full max-w-6xl px-4 pt-8 pb-20 sm:px-8 lg:pt-12">{children}</main>
+            <Link href="/dashboard/branding" className="sidebar-footer">
+              <span className="avatar">
+                {agency.logoUrl ? (
+                  <BrandLogo logoUrl={agency.logoUrl} name={agency.name} />
+                ) : (
+                  agency.name
+                    .split(' ')
+                    .map((x) => x[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase()
+                )}
+              </span>
+              <div className="min-w-0">
+                <strong className="block truncate text-white">{agency.name}</strong>
+                <span className="text-[11px] text-slate-400">
+                  {agency.profile?.address?.split(',').pop()?.trim()} · Desk Operativo
+                </span>
+              </div>
+            </Link>
+          </aside>
+          <main className="vd-main">{children}</main>
+        </div>
       </div>
     </AgencyProvider>
   )

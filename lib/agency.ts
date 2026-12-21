@@ -10,6 +10,8 @@ export const LUXURY_DEFAULT_COLORS = {
 } as const
 
 export type Agency = {
+  profile?: Record<string, string>
+  portals?: Record<string, string>
   id: string
   name: string
   logoUrl: string | null
@@ -29,6 +31,8 @@ export const DEFAULT_AGENCY: Agency = {
 
 /** Row shape of `public.agencies` (only the columns the app uses). */
 export type AgencyRow = {
+  desk_profile?: Record<string, string>
+  desk_portals?: Record<string, string>
   id: string
   name: string | null
   logo_url: string | null
@@ -55,6 +59,8 @@ const cleanText = (value: unknown) => (typeof value === 'string' && value.trim()
 export function agencyFromRow(row: Partial<AgencyRow> | null | undefined): Agency {
   if (!row) return DEFAULT_AGENCY
   return {
+    profile: row.desk_profile,
+    portals: row.desk_portals,
     id: cleanText(row.id) ?? DEFAULT_AGENCY.id,
     name: cleanText(row.name) ?? DEFAULT_AGENCY.name,
     logoUrl: cleanText(row.logo_url),

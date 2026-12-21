@@ -1,11 +1,14 @@
 'use client'
+import { itDate } from '@/lib/desk'
 import { useTripMeta } from '@/lib/trip-meta'
 import { useState } from 'react'
 import { scope } from '@/lib/trip-token'
 export function AgencyProgram() {
   const { program } = useTripMeta()
   const [error, setError] = useState('')
-  if (!program || (!program.stops.length && !program.documents.length)) return null
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date())
+  const offers = program?.desk?.offers?.filter((o) => o.expires >= today) ?? []
+  if (!program || (!program.stops.length && !program.documents.length && !offers.length)) return null
   async function download(id: string) {
     setError('')
     try {
@@ -27,7 +30,17 @@ export function AgencyProgram() {
   }
   return (
     <section className="mb-6 rounded-3xl border bg-card p-5">
-      <h2 className="font-serif text-3xl">Programma dell’agenzia</h2>
+      {offers.map((offer, i) => (
+        <details className="mb-4 rounded-xl bg-secondary p-4" key={i}>
+          <summary className="cursor-pointer font-semibold">Offerta · {offer.title}</summary>
+          <p>
+            {offer.destination} · {itDate(offer.departure)} · € {offer.price} a persona
+          </p>
+          <p className="my-2 whitespace-pre-line">{offer.description}</p>
+          <small>Valida fino al {itDate(offer.expires)}</small>
+        </details>
+      ))}
+      {!!program.stops.length && <h2 className="font-serif text-3xl">Programma dell’agenzia</h2>}
       {program.stops.map((s, i) => (
         <div key={i} className="mt-4 wrap-anywhere border-t pt-4">
           {s.day !== program.stops[i - 1]?.day && (

@@ -3,9 +3,22 @@ import { randomInt } from 'node:crypto'
 import { staffContext } from '@/lib/staff'
 import { revalidatePath } from 'next/cache'
 const fields = {
-  offers: ['title', 'destination', 'description', 'photo', 'price', 'seats', 'departure', 'expires', 'status'],
-  clients: ['name', 'email', 'phone', 'notes'],
-  requests: ['subject', 'client_id', 'offer_id', 'trip_id', 'people', 'amount', 'notes', 'status'],
+  offers: [
+    'category',
+    'days',
+    'highlights',
+    'title',
+    'destination',
+    'description',
+    'photo',
+    'price',
+    'seats',
+    'departure',
+    'expires',
+    'status',
+  ],
+  clients: ['segment', 'passport_expiry', 'name', 'email', 'phone', 'notes'],
+  requests: ['payment', 'subject', 'client_id', 'offer_id', 'trip_id', 'people', 'amount', 'notes', 'status'],
   stops: ['day', 'at_time', 'kind', 'title', 'details'],
   documents: [],
   portals: [],
@@ -38,6 +51,12 @@ export async function saveRecord(form: FormData) {
     if (value.length > 4000) return 'Testo troppo lungo.'
     payload[field] = value || null
   }
+  if (
+    kind === 'offers' &&
+    payload.days &&
+    (!Number.isInteger(Number(payload.days)) || Number(payload.days) < 1 || Number(payload.days) > 365)
+  )
+    return 'La durata deve essere tra 1 e 365 giorni.'
   if (kind === 'offers' && payload.photo) {
     try {
       if (new URL(payload.photo).protocol !== 'https:') throw Error()

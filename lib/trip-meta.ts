@@ -9,6 +9,18 @@ import { resolveCover } from '@/lib/trip-covers'
  */
 export type TripMeta = {
   program?: {
+    desk?: {
+      profile: Record<string, string>
+      offers: {
+        title: string
+        description: string
+        destination: string
+        price: number
+        departure: string
+        expires: string
+        days: number | null
+      }[]
+    }
     stops: { day: string; time: string; kind: string; title: string; details: string | null }[]
     documents: { id: string; filename: string }[]
   }
