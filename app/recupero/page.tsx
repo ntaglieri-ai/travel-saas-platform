@@ -70,7 +70,7 @@ export default function RequestRecovery() {
             {error}
           </p>
         )}
-        <Button className="h-12 rounded-full" disabled={busy}>
+        <Button type="submit" className="h-12 rounded-full" disabled={busy}>
           {busy ? 'Invio in corso…' : 'Invia link di recupero'}
         </Button>
       </form>

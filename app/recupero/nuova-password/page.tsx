@@ -114,7 +114,7 @@ export default function NewPassword() {
             {error}
           </p>
         )}
-        <Button className="h-12 rounded-full" disabled={busy}>
+        <Button type="submit" className="h-12 rounded-full" disabled={busy}>
           {busy ? 'Salvataggio…' : 'Salva la nuova password'}
         </Button>
       </form>
