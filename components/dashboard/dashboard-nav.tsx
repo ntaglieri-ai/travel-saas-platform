@@ -1,13 +1,16 @@
 'use client'
 
-import { Luggage, Palette } from 'lucide-react'
+import { House, Tags, Users, Luggage, Palette } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 
 const LINKS = [
-  { href: '/dashboard', label: 'I miei Viaggi', icon: Luggage },
-  { href: '/dashboard/branding', label: 'Brand & White-Label', icon: Palette },
+  { href: '/dashboard', label: 'Home', icon: House },
+  { href: '/dashboard/catalogo', label: 'Catalogo promozioni', icon: Tags },
+  { href: '/dashboard/clienti', label: 'CRM clienti e portali', icon: Users },
+  { href: '/dashboard/itinerari', label: 'Editor itinerari', icon: Luggage },
+  { href: '/dashboard/branding', label: 'Impostazioni agenzia', icon: Palette },
 ]
 
 export function DashboardNav({ className }: { className?: string }) {

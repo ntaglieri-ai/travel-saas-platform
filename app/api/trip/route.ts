@@ -21,10 +21,24 @@ export async function POST(request: NextRequest) {
     const check = await db.rpc('get_trip_bundle_by_token', { p_token: token })
     return !check.error && check.data === null ? reply(401) : reply(503)
   }
+  if (body?.action === 'pdf') {
+    if (typeof body.id !== 'string' || !/^[0-9a-f-]{36}$/.test(body.id)) return reply(400)
+    const result = await db.rpc('vd_pdf', { p_token: token, p_id: body.id })
+    if (result.error || !result.data) return reply(404)
+    return new NextResponse(new Uint8Array(Buffer.from(result.data, 'base64')), {
+      headers: {
+        'Cache-Control': 'private, no-store',
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': 'attachment; filename="viaggio.pdf"',
+      },
+    })
+  }
   if (body?.action !== 'read') return reply(400)
   const { data, error } = await db.rpc('get_trip_bundle_by_token', { p_token: token })
   if (error) return reply(503)
   if (!data) return reply(401)
   const { clientName, destination, tagline, coverUrl } = data
-  return reply(200, { clientName, destination, tagline, coverUrl, data: data.data })
+  const program = await db.rpc('vd_program', { p_token: token })
+  if (program.error && program.error.code !== 'PGRST202') return reply(503)
+  return reply(200, { program: program.data, clientName, destination, tagline, coverUrl, data: data.data })
 }

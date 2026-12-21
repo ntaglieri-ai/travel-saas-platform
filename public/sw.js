@@ -1,5 +1,5 @@
 // Only static assets and a neutral shell. Never cache portal, staff, API, RSC or token requests.
-const CACHE = 'viaggio-v4'
+const CACHE = 'viaggio-v5'
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE)

@@ -1,72 +1,38 @@
-import { CalendarClock, CalendarSearch, Luggage } from 'lucide-react'
-import type { Metadata } from 'next'
-import { TripsSection } from '@/components/dashboard/trips-section'
+import Link from 'next/link'
+import { ArrowUpRight, Tags, Users, MapPinned, Palette } from 'lucide-react'
 import { staffContext } from '@/lib/staff'
-import { STAFF_TRIP_COLUMNS, staffTripFromRow, tripStatus, type StaffTripRow } from '@/lib/trips'
-
-export const metadata: Metadata = { title: 'I miei Viaggi' }
-
-/** Today in Italy, as `YYYY-MM-DD`, to tell upcoming trips from past ones. */
-const todayInItaly = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date())
-
-export default async function DashboardPage() {
+const modules = [
+  ['catalogo', 'Catalogo promozioni', 'Prepara le offerte, imposta quote e posti e controlla le scadenze.', Tags],
+  ['clienti', 'CRM clienti e portali', 'Segui le richieste dal preventivo al viaggio confermato.', Users],
+  ['itinerari', 'Editor itinerari', 'Crea un portale, organizza le tappe e condividi voucher e QR.', MapPinned],
+  ['branding', 'Impostazioni agenzia', 'Personalizza logo, colori e assistenza per chi viaggia.', Palette],
+] as const
+export default async function Home() {
   const staff = await staffContext()
   if (!staff) return null
-  const supabase = staff.db
-  const { data: rows, error } = supabase
-    ? await supabase
-        .from('trips')
-        .select(STAFF_TRIP_COLUMNS)
-        .eq('agency_id', staff.agency.id)
-        .order('created_at', { ascending: false })
-    : { data: null, error: null }
-  if (error) console.error('[dashboard] trips query failed:', error.message)
-
-  const trips = ((rows ?? []) as StaffTripRow[]).map(staffTripFromRow)
-  const today = todayInItaly()
-  const statuses = trips.map((trip) => tripStatus(trip, today))
-  const active = statuses.filter((status) => status === 'ongoing' || status === 'upcoming').length
-  const unplanned = statuses.filter((status) => status === 'unplanned').length
-
-  const stats = [
-    { label: 'Viaggi attivi', value: active, hint: 'In corso o in partenza', icon: CalendarClock },
-    { label: 'Da pianificare', value: unplanned, hint: 'Il cliente non ha ancora le date', icon: CalendarSearch },
-    { label: 'Viaggi totali', value: trips.length, hint: 'Creati dalla tua agenzia', icon: Luggage },
-  ]
-
   return (
-    <div className="flex flex-col gap-10">
-      <div className="rise-in flex flex-col gap-3">
-        <p className="text-xs font-medium tracking-[0.24em] text-accent uppercase">Gestionale</p>
-        <h1 className="font-serif text-5xl leading-none text-balance sm:text-6xl">I miei Viaggi</h1>
-        <p className="max-w-xl text-sm leading-relaxed text-muted-foreground text-pretty">
-          Crea un viaggio per ogni cliente e invialo con il link privato o il QR: si apre sul suo telefono come un’app,
-          con il tuo marchio.
-        </p>
-      </div>
-
-      <dl className="rise-in grid gap-4 [animation-delay:80ms] sm:grid-cols-3">
-        {stats.map(({ label, value, hint, icon: Icon }) => (
-          <div key={label} className="flex flex-col gap-3 rounded-3xl border bg-card p-5">
-            <dt className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-              <Icon className="size-4 text-accent" aria-hidden="true" />
-              {label}
-            </dt>
-            <dd className="flex flex-col gap-1">
-              <span className="font-serif text-5xl leading-none tabular-nums">{value}</span>
-              <span className="text-xs text-muted-foreground">{hint}</span>
-            </dd>
-          </div>
+    <>
+      <p className="text-xs uppercase tracking-[.24em] text-accent">Area agenzia</p>
+      <h1 className="my-6 font-serif text-5xl sm:text-6xl">{staff.agency.name}</h1>
+      <div className="grid gap-5 md:grid-cols-2">
+        {modules.map(([path, title, copy, Icon], i) => (
+          <Link
+            key={path}
+            href={'/dashboard/' + path}
+            className="group rounded-3xl border bg-card p-7 transition hover:border-accent focus-visible:ring"
+          >
+            <div className="flex items-center justify-between text-accent">
+              <Icon />
+              <span className="text-xs tracking-widest">0{i + 1}</span>
+            </div>
+            <h2 className="mt-10 flex items-center justify-between gap-2 font-serif text-3xl">
+              {title}
+              <ArrowUpRight className="shrink-0 transition group-hover:translate-x-1" />
+            </h2>
+            <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">{copy}</p>
+          </Link>
         ))}
-      </dl>
-
-      {error ? (
-        <p className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive" role="alert">
-          Non è stato possibile caricare i viaggi. Ricarica la pagina tra qualche istante.
-        </p>
-      ) : (
-        <TripsSection admin={staff.admin} key={staff.agency.id} initialTrips={trips} today={today} />
-      )}
-    </div>
+      </div>
+    </>
   )
 }

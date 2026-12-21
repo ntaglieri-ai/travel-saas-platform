@@ -8,6 +8,10 @@ import { resolveCover } from '@/lib/trip-covers'
  * app shows it offline too.
  */
 export type TripMeta = {
+  program?: {
+    stops: { day: string; time: string; kind: string; title: string; details: string | null }[]
+    documents: { id: string; filename: string }[]
+  }
   clientName: string
   destination: string
   tagline: string
@@ -27,6 +31,7 @@ export function normalizeTripMeta(raw: unknown): TripMeta {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return EMPTY_TRIP_META
   const data = raw as Record<string, unknown>
   return {
+    program: validProgram(data.program) ? data.program : undefined,
     clientName: text(data.clientName),
     destination: text(data.destination),
     tagline: text(data.tagline),
@@ -63,4 +68,16 @@ export function tripCover(meta: TripMeta) {
   if (!meta.coverUrl && isHamburg(meta.destination)) return HAMBURG_COVER
   const cover = resolveCover(meta.coverUrl)
   return { url: cover.url, alt: cover.alt || `Copertina del viaggio a ${tripTitle(meta)}` }
+}
+
+function validProgram(v: unknown): v is NonNullable<TripMeta['program']> {
+  if (!v || typeof v !== 'object' || !('stops' in v) || !('documents' in v)) return false
+  return (
+    Array.isArray(v.stops) &&
+    v.stops.every(
+      (s) => s && [s.day, s.time, s.kind, s.title, s.details ?? ''].every((x) => typeof x === 'string'),
+    ) &&
+    Array.isArray(v.documents) &&
+    v.documents.every((d) => d && typeof d.id === 'string' && typeof d.filename === 'string')
+  )
 }

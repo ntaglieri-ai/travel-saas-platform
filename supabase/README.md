@@ -29,3 +29,18 @@ copiarvi tests e supabase e avviare node tests/isolation.mjs dalla radice della 
 Eseguire node tests/offline.mjs direttamente nel repository.
 Il file tests/legacy.sql simula i contratti preesistenti per PostgreSQL in memoria.
 Non è uno script di installazione e non contiene dati di produzione.
+
+## Gestionale e PWA
+
+Dopo la migrazione di isolamento applicare 20261221000100_agency_workspace.sql
+in transazione. Prima del rilascio verificare in staging con due agenzie.
+Il catalogo è interno. La pubblicazione non modifica siti esterni.
+Una richiesta confermata genera un solo portale anche in caso di doppio clic.
+Per condividere il viaggio aprire Editor itinerari, selezionare la destinazione,
+aggiungere tappe e PDF, tornare alla lista e usare QR o link.
+Non inserire dati personali nelle note destinate al viaggiatore.
+La PWA memorizza il programma e i nomi dei file per viaggio. I PDF fino a 5 MB
+richiedono connessione e link valido. Le copie già scaricate restano sul dispositivo.
+Un viaggio disassociato dal CRM resta accessibile finché non si ruotano le credenziali
+o si elimina il viaggio. Usare nomi file privi di dati sensibili.
+Eseguire anche node tests/workspace.mjs con lo stesso ambiente di tests/isolation.mjs.
