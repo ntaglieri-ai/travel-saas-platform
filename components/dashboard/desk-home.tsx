@@ -2,6 +2,9 @@
 import { useRef, useState, useEffect } from 'react'
 import {
   ArrowUpRight,
+  Users,
+  Search,
+  MapPinned,
   Upload,
   Clipboard,
   Plus,
@@ -12,6 +15,7 @@ import {
   X,
   Download,
 } from 'lucide-react'
+import { ClientForm } from './client-form'
 import Link from 'next/link'
 import { ProposalCard, type Brand } from '@/app/proposta/card'
 import { saveRecord } from '@/app/dashboard/workspace-actions'
@@ -193,10 +197,7 @@ export function DeskHome({ agency, brand, offers, requests = [], trips = [], una
   const price = request?.amount ?? Number(draft.price)
   return (
     <div className="studio">
-      <h1>
-        Cosa vuoi preparare oggi<span>?</span>
-      </h1>
-      <p>Parti dal materiale che hai già e scegli come presentarlo al cliente.</p>
+      <h1>Area di lavoro</h1>
       <section
         className={'landing ' + (over ? 'drag' : '')}
         onDragOver={(e) => {
@@ -229,12 +230,12 @@ export function DeskHome({ agency, brand, offers, requests = [], trips = [], una
           <path d="m266 71 63-46-76 41-4 30z" fill="#a71f36" />
           <path d="m249 96 17-25 3 13z" fill="#f9837d" />
         </svg>
-        <h2>Trascina qui il tuo documento</h2>
-        <p>Programma, preventivo o conferma di viaggio</p>
+        <h2>Caricamento file</h2>
+        <p>Trascina qui un programma, un preventivo o una conferma di viaggio.</p>
         <div className="tools">
           <button className="solid" onClick={() => file.current?.click()}>
             <Upload />
-            Carica documento
+            Carica file
           </button>
           <button className="paper" onClick={() => open(empty, -1, true)}>
             <Clipboard />
@@ -255,26 +256,61 @@ export function DeskHome({ agency, brand, offers, requests = [], trips = [], una
             e.target.value = ''
           }}
         />
-        <small>Importa testo TXT e MD · Consulta PDF e immagini sul dispositivo</small>
+        <small>
+          TXT e MD fino a 500 KB per importare il testo · PDF e immagini fino a 10 MB per la consultazione
+        </small>
       </section>
-      <div className="formats">
-        {choices.map(({ icon: Icon, title, text }, i) => (
-          <button key={title} onClick={() => open({ ...empty, mode: i })}>
+      <div className="desk-priorities">
+        <section>
+          <Link className="desk-destination" href="/dashboard/catalogo">
             <span>
-              <Icon />
+              <MapPinned />
             </span>
+            <h2>Soluzioni viaggio</h2>
             <ArrowUpRight />
-            <strong>{title}</strong>
-            <p>{text}</p>
-          </button>
-        ))}
+          </Link>
+          <div className="desk-options">
+            {choices.map(({ icon: Icon, title }, i) => (
+              <button type="button" key={title} onClick={() => open({ ...empty, mode: i })}>
+                <Icon />
+                {title}
+                <Plus />
+              </button>
+            ))}
+          </div>
+          <div className="desk-jumps">
+            <Link href="/dashboard/catalogo">Apri catalogo →</Link>
+            <Link href="/dashboard/itinerari">Viaggi digitali →</Link>
+          </div>
+        </section>
+        <section>
+          <Link className="desk-destination" href="/dashboard/clienti">
+            <span>
+              <Users />
+            </span>
+            <h2>CRM clienti</h2>
+            <ArrowUpRight />
+          </Link>
+          <form action="/dashboard/clienti" className="home-search">
+            <input type="search" name="q" placeholder="Nome, email o telefono" aria-label="Cerca cliente" />
+            <button className="solid" aria-label="Cerca nel CRM">
+              <Search />
+            </button>
+          </form>
+          <div className="desk-jumps">
+            <ClientForm agency={agency} />
+            <Link href="/dashboard/clienti">Apri CRM →</Link>
+          </div>
+        </section>
       </div>
-      <div className="flex items-center justify-between">
-        <h2>Riprendi il lavoro</h2>
-        {list.length > 3 && (
-          <button onClick={() => expand(!all)}>{all ? 'Mostra meno' : 'Vedi tutti →'}</button>
-        )}
-      </div>
+      {list.length > 0 && (
+        <div className="flex items-center justify-between">
+          <h2>Riprendi il lavoro</h2>
+          {list.length > 3 && (
+            <button onClick={() => expand(!all)}>{all ? 'Mostra meno' : 'Vedi tutti →'}</button>
+          )}
+        </div>
+      )}
       {unavailable && <p>Alcuni contenuti non sono disponibili. Riprova tra poco.</p>}
       <div className="work">
         {list.slice(0, all ? undefined : 3).map((d, i) => (
@@ -296,11 +332,7 @@ export function DeskHome({ agency, brand, offers, requests = [], trips = [], una
           </button>
         ))}
       </div>
-      {!list.length && <p>Carica un documento o crea la prima bozza.</p>}
-      <div className="tools">
-        <Link href="/dashboard/clienti">Apri proposte →</Link>
-        <Link href="/dashboard/itinerari">Riprendi un viaggio →</Link>
-      </div>
+
       <dialog
         ref={dialog}
         onClose={() => show(null)}

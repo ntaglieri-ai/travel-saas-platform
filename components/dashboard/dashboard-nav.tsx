@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils'
 
 const LINKS = [
   { href: '/dashboard', label: 'Home', icon: House },
-  { href: '/dashboard/catalogo', label: 'Offerte', icon: Tags },
-  { href: '/dashboard/clienti', label: 'Clienti e proposte', icon: Users },
+  { href: '/dashboard/catalogo', label: 'Soluzioni viaggio', icon: Tags },
+  { href: '/dashboard/clienti', label: 'CRM clienti', icon: Users },
   { href: '/dashboard/itinerari', label: 'Viaggi digitali', icon: Luggage },
   { href: '/dashboard/branding', label: 'Impostazioni', icon: Palette },
 ]

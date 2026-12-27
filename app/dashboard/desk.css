@@ -966,7 +966,7 @@
 .vd-desk .studio{
  max-width:1100px;margin:0 auto;color:#102f47;font-size:15px;line-height:1.45;padding:8px 0 32px;
  >h1{font-size:clamp(29px,3vw,42px);line-height:1.16;font-weight:750;letter-spacing:-.045em;span{color:var(--brand-accent)}}
- >p,.landing p,.formats p,form p{color:#607589;margin-top:7px}
+ >p,.landing p,form p{color:#607589;margin-top:7px}
  >.landing h2,>div>h2,dialog>div>h2{font-size:21px;font-weight:700;letter-spacing:-.035em}
  small{color:#617588;font-weight:400;font-size:12px}
  button,.tools a{font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:10px 14px;border-radius:10px;font-weight:600;transition:.18s;svg{height:18px;width:18px;flex-shrink:0}}
@@ -978,12 +978,7 @@
  .landing{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#e7f2fc,#f1f7fc 55%,#dceef9);border-radius:20px;margin-top:24px;padding:30px;border:1.5px dashed #9abbd2}
  .landing.drag{border-color:var(--brand-accent);background:#fff2ee}
  .route{position:absolute;right:0;top:0;width:36%;height:100%;z-index:-1}
- .formats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:16px 0 30px}
- .formats button,.work{border:1px solid #e1e7ee;background:white;border-radius:16px;box-shadow:0 3px 6px #18344b04}
- .formats button{position:relative;display:block;text-align:left;padding:20px;font-weight:400;strong{display:block;font-size:17px;letter-spacing:-.025em}span{display:inline-flex;padding:11px;border-radius:12px;background:#fff0eb;color:#bd4233;margin-bottom:14px} >svg{position:absolute;right:18px;top:20px;color:#7a8ea2}}
- .formats button:nth-child(2) span{background:#e8efff;color:#365fa8}
- .formats button:nth-child(3) span{background:#e1f6f0;color:#147861}
- .formats button:hover{transform:translateY(-3px);border-color:#a6bfd3}
+ .work{border:1px solid #e1e7ee;background:white;border-radius:16px;box-shadow:0 3px 6px #18344b04}
  .work{margin-top:12px;overflow:hidden}
  .work:empty{display:none}
  .work button{display:grid;grid-template-columns:68px minmax(0,1.5fr) 1fr 1fr 20px;width:100%;gap:16px;text-align:left;padding:13px 20px;border-radius:0;font-weight:400;overflow-wrap:anywhere;span{background:#c9e6f5 center/cover;aspect-ratio:1.55;border-radius:8px}small{display:block}b{font-size:15px}em{padding:5px 10px;border-radius:30px;font:600 12px system-ui;width:fit-content;background:#eaf1ff;color:#315ca6}}
@@ -993,9 +988,48 @@
  .compose{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:20px}
  fieldset{min-width:0}
  label{font-size:13px;font-weight:600;min-width:0}
- input:not([hidden]),textarea,select{display:block;width:100%;padding:10px;border:1px solid #ccd9e4;border-radius:9px;background:white;margin:5px 0 14px;font-weight:400;font-size:15px}
+ input:not([hidden],[type=hidden]),textarea,select{display:block;width:100%;padding:10px;border:1px solid #ccd9e4;border-radius:9px;background:white;margin:5px 0 14px;font-weight:400;font-size:15px}
  .screen{max-width:360px;width:100%;margin:0 auto}
  .screen>small{display:block;text-align:center;letter-spacing:.13em;margin-bottom:12px}
- @media(max-width:1050px){.route{opacity:.34;width:29%}.formats button{padding:14px}}
- @media(max-width:760px){.formats,.compose{grid-template-columns:minmax(0,1fr)}.formats{gap:9px}.formats button{padding:15px 38px 15px 68px;span{position:absolute;left:14px;top:16px}p{margin:3px 0;font-size:13px}}.landing{padding:20px}.route{display:none}.tools button{font-size:13px;padding:10px}.work button{grid-template-columns:50px minmax(0,1fr) auto;gap:10px;padding:12px;>svg,>small{display:none}em{font-size:11px}b{font-size:14px}}dialog{padding:16px}.tools{gap:6px}}
+ @media(max-width:1050px){.route{opacity:.34;width:29%}}
+ @media(max-width:760px){.compose{grid-template-columns:minmax(0,1fr)}.landing{padding:20px}.route{display:none}.tools button{font-size:13px;padding:10px}.work button{grid-template-columns:50px minmax(0,1fr) auto;gap:10px;padding:12px;>svg,>small{display:none}em{font-size:11px}b{font-size:14px}}dialog{padding:16px}.tools{gap:6px}}
 }
+
+.vd-desk .studio {
+ > h1 {font-size:clamp(24px,2.4vw,32px)}
+ .landing {margin-top:16px}
+ .landing h2 {font-size:25px}
+ .desk-priorities {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:18px 0 28px;
+  > section {display:flex;flex-direction:column;gap:15px;min-width:0;background:#fff;border:1px solid #dfe7ef;border-radius:18px;padding:22px;box-shadow:0 3px 6px #18344b04}
+  .desk-destination {display:flex;align-items:center;gap:12px}
+  .desk-destination h2 {font-size:22px;font-weight:700;letter-spacing:-.035em}
+  .desk-destination span {display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#e8efff;color:#365fa8}
+  section+section .desk-destination span {background:#dff5ef;color:#116f5a}
+  .desk-destination > svg {margin-left:auto;width:20px;color:#527085}
+  .desk-options {display:grid}
+  .desk-options button {padding:8px;justify-content:flex-start;font-weight:500;gap:12px}
+  .desk-options svg {color:#456b88}
+  .desk-options svg:last-child {width:15px;margin-left:auto}
+  .home-search {display:flex;align-items:stretch;gap:8px;margin:auto 0}
+  .home-search input {min-width:0;margin:0;font-size:15px}
+  .desk-jumps {border-top:1px solid #e8edf2;padding-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;font-weight:600;margin-top:auto}
+  .desk-jumps a:hover,.desk-destination:hover h2 {text-decoration:underline}
+  .desk-jumps > button {background:#0b405f;color:white}
+  .desk-jumps dialog {width:min(94vw,36rem);text-align:left;font-weight:400}
+  .desk-jumps dialog button.bg-primary:hover {background:#125278}
+ }
+ @media(max-width:850px){
+  .desk-priorities {grid-template-columns:minmax(0,1fr);gap:12px}
+  .desk-priorities > section {padding:16px}
+  .desk-priorities .desk-destination h2 {font-size:20px}
+  .desk-priorities .desk-jumps {font-size:13px}
+ }
+}
+.vd-desk .crm-filter {
+ display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+ input,select {background:white;border:1px solid #d5e0e8;border-radius:9px;padding:10px 12px;font-size:14px;min-width:0}
+ input {flex:1 1 270px}
+ select {max-width:100%}
+}
+

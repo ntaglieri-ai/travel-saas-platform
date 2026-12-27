@@ -14,8 +14,8 @@ export function DeskHeader({ admin }: { admin: boolean }) {
   const title =
     (
       {
-        catalogo: 'Offerte e pacchetti',
-        clienti: 'Clienti e proposte',
+        catalogo: 'Soluzioni viaggio',
+        clienti: 'CRM clienti',
         itinerari: 'Editor Itinerario',
         branding: 'Impostazioni Agenzia, Brand & Canali',
       } as Record<string, string>

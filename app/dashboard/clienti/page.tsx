@@ -1,3 +1,5 @@
+import { ClientForm, type Client } from '@/components/dashboard/client-form'
+import { matchesClient, groupRequests, stages } from '@/lib/crm'
 import { isMatis } from '@/lib/matis'
 import { ProposalEditor } from '@/components/dashboard/proposal-editor'
 import { QuoteFields } from '@/components/dashboard/quote-fields'
@@ -5,16 +7,7 @@ import { portalFields, secureUrl, expiry, itDate } from '@/lib/desk'
 import Link from 'next/link'
 import { staffContext } from '@/lib/staff'
 import { RecordForm } from '@/components/dashboard/record-form'
-import { Field, choices, failure, Row, Title } from '@/components/dashboard/fields'
-type Client = {
-  passport_expiry: string
-  segment: string
-  id: string
-  name: string
-  phone: string
-  email: string
-  notes: string
-}
+import { Field, choices, failure } from '@/components/dashboard/fields'
 type RequestRow = {
   payment: string
   id: string
@@ -30,7 +23,7 @@ type RequestRow = {
 export default async function CRM({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; offerta?: string }>
+  searchParams: Promise<{ q?: string; offerta?: string; stato?: string }>
 }) {
   const s = await staffContext()
   if (!s) return null
@@ -51,37 +44,12 @@ export default async function CRM({
     s.db.from('vd_proposals').select('request_id,token,body').eq('agency_id', agency),
   ])
   if (!clients.data || !requests.data || !offers.data || !trips.data) return failure
-  const q = String((await searchParams).q ?? '')
-    .trim()
-    .toLowerCase()
-  const selectedOffer = (await searchParams).offerta
+  const params = await searchParams
+  const q = String(params.q ?? '').trim()
+  const stage = stages.includes(params.stato ?? '') ? String(params.stato) : ''
+  const selectedOffer = params.offerta
   const picked = offers.data.find((o) => o.id === selectedOffer)
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date())
-  function contact(c?: Client) {
-    return (
-      <RecordForm kind="clients" label={c ? 'Modifica cliente' : 'Nuovo cliente'} agency={agency} id={c?.id}>
-        <Field label="Nome cliente" name="name" value={c?.name} max={80} />
-        <p>Inserisci almeno un recapito.</p>
-        <Field label="Email" name="email" type="email" optional value={c?.email} />
-        <Field label="Telefono" name="phone" optional value={c?.phone} />
-        <Field
-          name="segment"
-          label="Tipologia cliente"
-          options={choices('Individuale|Coppia|Famiglia|Gruppo|Azienda')}
-          optional
-          value={c?.segment}
-        />
-        <Field
-          name="passport_expiry"
-          label="Scadenza passaporto"
-          type="date"
-          optional
-          value={c?.passport_expiry}
-        />
-        <Field label="Note interne" type="area" name="notes" optional value={c?.notes} />
-      </RecordForm>
-    )
-  }
   function deal(c: Client, r?: RequestRow) {
     return (
       <RecordForm
@@ -103,7 +71,7 @@ export default async function CRM({
         <Field
           name="status"
           label="Stato"
-          options={choices('Richiesta|Preventivo|Confermata|Persa')}
+          options={choices(stages.join('|'))}
           value={r?.status ?? (picked ? 'Preventivo' : 'Richiesta')}
         />
         <Field
@@ -126,35 +94,15 @@ export default async function CRM({
       </RecordForm>
     )
   }
-  const rows = clients.data.filter((c) => [c.name, c.phone, c.email].join(' ').toLowerCase().includes(q))
+  const grouped = groupRequests(requests.data, stage)
+  const rows = clients.data.filter((c) => matchesClient(c, q) && (!stage || grouped.has(c.id)))
   return (
     <div className="grid gap-5">
-      <div>
-        {(!isMatis(s.agency.name) ||
-          Object.keys(portalFields).some((k) => secureUrl(s.agency.portals?.[k]))) && (
-          <>
-            <h2 className="mb-3 text-base font-bold">Portali operativi</h2>
-            <div className="portals-grid">
-              {Object.entries(portalFields).map(([k, label]) => {
-                const url = secureUrl(s.agency.portals?.[k])
-                return url ? (
-                  <a className="portal-card" href={url} target="_blank" rel="noreferrer" key={k}>
-                    {label} ↗
-                  </a>
-                ) : isMatis(s.agency.name) ? null : s.admin ? (
-                  <Link key={k} className="portal-card" href="/dashboard/branding#fornitori">
-                    {label}
-                    <small>Configura</small>
-                  </Link>
-                ) : (
-                  <span className="portal-card" key={k}>
-                    {label} · Non configurato
-                  </span>
-                )
-              })}
-            </div>
-          </>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold tracking-tight">CRM clienti</h1>
+        <ClientForm agency={agency} />
+      </div>
+      <div className="grid gap-3">
         {picked && (
           <p className="mb-4 rounded-lg bg-sky-50 p-3">
             Offerta selezionata · <b>{picked.title}</b> — Scegli “Nuova richiesta” per il cliente.{' '}
@@ -163,28 +111,40 @@ export default async function CRM({
             </Link>
           </p>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-bold">Clienti e pratiche</h2>
-          <form>
-            {picked && <input name="offerta" type="hidden" value={picked.id} />}
-            <input
-              type="search"
-              name="q"
-              aria-label="Cerca cliente"
-              defaultValue={q}
-              className="rounded-lg border bg-white p-2"
-              placeholder="Nome, email o telefono"
-            />
-            <button className="ml-2 action-link">Cerca</button>
-          </form>
-          {contact()}
-        </div>
+        <form className="crm-filter" key={JSON.stringify([q, stage])}>
+          {picked && <input name="offerta" type="hidden" value={picked.id} />}
+          <input
+            type="search"
+            name="q"
+            aria-label="Cerca cliente"
+            defaultValue={q}
+            placeholder="Nome, email o telefono"
+          />
+          <select name="stato" aria-label="Stato pratica" defaultValue={stage}>
+            <option value="">Tutti gli stati</option>
+            {stages.map((value) => (
+              <option key={value}>{value}</option>
+            ))}
+          </select>
+          <button className="btn-primary">Cerca</button>
+          {(q || stage) && (
+            <Link
+              className="action-link"
+              href={picked ? '/dashboard/clienti?offerta=' + picked.id : '/dashboard/clienti'}
+            >
+              Azzera filtri
+            </Link>
+          )}
+        </form>
+        <p className="text-sm text-slate-600">
+          {rows.length === 1 ? '1 cliente' : rows.length + ' clienti'} · {stage || 'Tutte le pratiche'}
+        </p>
       </div>
       <div className="crm-card">
         <table className="crm-table">
           <thead>
             <tr>
-              {['Cliente', 'Contatto', 'Viaggio attivo', 'Stato', 'Azioni'].map((l) => (
+              {['Cliente', 'Contatti', 'Pratiche e stato', 'Azioni'].map((l) => (
                 <th key={l}>{l}</th>
               ))}
             </tr>
@@ -192,11 +152,15 @@ export default async function CRM({
           <tbody>
             {!rows.length && (
               <tr>
-                <td colSpan={5}>Nessun cliente trovato.</td>
+                <td colSpan={4}>
+                  {clients.data.length
+                    ? 'Nessun cliente corrisponde ai filtri.'
+                    : 'Aggiungi il primo cliente con “Nuovo cliente”.'}
+                </td>
               </tr>
             )}
             {rows.map((c) => {
-              const deals = requests.data!.filter((r) => r.client_id === c.id)
+              const deals = grouped.get(c.id) ?? []
               const validity = expiry(c.passport_expiry, today)
               return (
                 <tr key={JSON.stringify(c)}>
@@ -219,7 +183,7 @@ export default async function CRM({
                     {c.phone}
                     <p className="max-w-48 wrap-anywhere">{c.email}</p>
                   </td>
-                  <td colSpan={2}>
+                  <td>
                     {!deals.length && 'Nessuna pratica'}
                     {deals.map((r) => (
                       <div className="grid gap-2 border-b py-2 last:border-0" key={JSON.stringify(r)}>
@@ -290,7 +254,7 @@ export default async function CRM({
                   </td>
                   <td>
                     <div className="grid gap-2">
-                      {contact()}
+                      <ClientForm agency={agency} client={c} />
                       {deal(c)}
                     </div>
                   </td>
@@ -300,6 +264,31 @@ export default async function CRM({
           </tbody>
         </table>
       </div>
+      {(!isMatis(s.agency.name) ||
+        Object.keys(portalFields).some((k) => secureUrl(s.agency.portals?.[k]))) && (
+        <>
+          <h2 className="mb-3 text-base font-bold">Portali operativi</h2>
+          <div className="portals-grid">
+            {Object.entries(portalFields).map(([k, label]) => {
+              const url = secureUrl(s.agency.portals?.[k])
+              return url ? (
+                <a className="portal-card" href={url} target="_blank" rel="noreferrer" key={k}>
+                  {label} ↗
+                </a>
+              ) : isMatis(s.agency.name) ? null : s.admin ? (
+                <Link key={k} className="portal-card" href="/dashboard/branding#fornitori">
+                  {label}
+                  <small>Configura</small>
+                </Link>
+              ) : (
+                <span className="portal-card" key={k}>
+                  {label} · Non configurato
+                </span>
+              )
+            })}
+          </div>
+        </>
+      )}
     </div>
   )
 }

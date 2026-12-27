@@ -85,7 +85,7 @@ export function CatalogDesk({
   return (
     <div>
       <div className="catalog-heading">
-        <h1>Catalogo promozioni</h1>
+        <h1>Soluzioni viaggio</h1>
         {form()}
       </div>
       <div className="catalog-tools">
