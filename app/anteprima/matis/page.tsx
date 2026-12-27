@@ -94,7 +94,7 @@ export default async function Preview({ searchParams }: { searchParams: Promise<
         <main className="vd-main">
           <p className="example-note">
             {catalog
-              ? 'Offerte di esempio. Le modifiche durano fino all’uscita dalla pagina. Nessun invio ai clienti.'
+              ? 'Scegli “Simula preventivo” per personalizzare la proposta e vedere l’anteprima cliente. Nessun invio.'
               : 'Anteprima di Home e Catalogo. Gli altri moduli richiedono l’accesso.'}
           </p>
           {catalog ? (

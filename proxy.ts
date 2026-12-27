@@ -27,9 +27,10 @@ export async function proxy(request: NextRequest) {
     )
     return NextResponse.next({ request: { headers: h } })
   }
-  if (pathname === '/offline') {
+  if (pathname === '/offline' || pathname === '/proposta') {
     const headers = new Headers(request.headers)
     headers.set('x-vd-shell', 'neutral')
+    if (pathname === '/proposta') headers.set('x-vd-client', 'proposal')
     return NextResponse.next({ request: { headers } })
   }
   if (pathname === '/') return rememberTripLink(request)
@@ -129,6 +130,7 @@ export const config = {
     '/icon-512',
     '/apple-icon',
     '/offline',
+    '/proposta',
     '/viaggio',
     '/dashboard/:path*',
     '/settings/:path*',

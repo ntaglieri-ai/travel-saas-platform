@@ -85,7 +85,7 @@ export default async function RootLayout({
           {children}
           <Toaster position="top-center" />
         </AgencyProvider>
-        {process.env.NEXT_PUBLIC_LOCAL_DESK !== '1' && process.env.NODE_ENV === 'production' && <Analytics />}
+        {(await headers()).get('x-vd-client') !== 'proposal' && process.env.NEXT_PUBLIC_LOCAL_DESK !== '1' && process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   )

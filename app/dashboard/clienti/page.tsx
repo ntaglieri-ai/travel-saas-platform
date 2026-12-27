@@ -1,3 +1,4 @@
+import { ProposalEditor } from '@/components/dashboard/proposal-editor'
 import { QuoteFields } from '@/components/dashboard/quote-fields'
 import { portalFields, secureUrl, expiry, itDate } from '@/lib/desk'
 import Link from 'next/link'
@@ -33,7 +34,7 @@ export default async function CRM({
   const s = await staffContext()
   if (!s) return null
   const agency = s.agency.id
-  const [clients, requests, offers, trips] = await Promise.all([
+  const [clients, requests, offers, trips, proposals] = await Promise.all([
     s.db.from('vd_clients').select('*').eq('agency_id', agency).order('name').returns<Client[]>(),
     s.db
       .from('vd_requests')
@@ -41,8 +42,12 @@ export default async function CRM({
       .eq('agency_id', agency)
       .order('created_at', { ascending: false })
       .returns<RequestRow[]>(),
-    s.db.from('vd_offers').select('id,title,departure,destination,price').eq('agency_id', agency),
+    s.db
+      .from('vd_offers')
+      .select('id,title,departure,destination,price,description,photo,highlights,expires')
+      .eq('agency_id', agency),
     s.db.from('trips').select('id,destination,client_name,slug').eq('agency_id', agency),
+    s.db.from('vd_proposals').select('request_id,token,body').eq('agency_id', agency),
   ])
   if (!clients.data || !requests.data || !offers.data || !trips.data) return failure
   const q = String((await searchParams).q ?? '')
@@ -86,6 +91,9 @@ export default async function CRM({
       >
         <input type="hidden" name="client_id" value={c.id} />
         <strong>{c.name}</strong>
+        {r && proposals.data?.some((p) => p.request_id === r.id) && (
+          <p>Modificare stato, offerta, oggetto, partecipanti o totale revoca il link della proposta.</p>
+        )}
         <QuoteFields
           offers={offers.data ?? []}
           editing={Boolean(r)}
@@ -245,6 +253,30 @@ export default async function CRM({
                               </p>
                             </RecordForm>
                           )}
+                          {r.status === 'Preventivo' &&
+                            (r.amount == null ? (
+                              <small>Inserisci il totale per preparare la proposta.</small>
+                            ) : proposals.error ? (
+                              <small>Link digitali non disponibili.</small>
+                            ) : (
+                              <ProposalEditor
+                                key={r.id}
+                                request={{ id: r.id, people: r.people, subject: r.subject, amount: r.amount }}
+                                agency={agency}
+                                phone={c.phone}
+                                today={today}
+                                offer={offers.data?.find((o) => o.id === r.offer_id)}
+                                saved={proposals.data?.find((p) => p.request_id === r.id)}
+                                brand={{
+                                  name: s.agency.name,
+                                  logo: s.agency.logoUrl,
+                                  color: s.agency.primaryColor,
+                                  email: s.agency.profile?.email,
+                                  whatsapp: s.agency.profile?.whatsapp,
+                                  website: s.agency.profile?.website,
+                                }}
+                              />
+                            ))}
                           {deal(c, r)}
                         </div>
                       </div>

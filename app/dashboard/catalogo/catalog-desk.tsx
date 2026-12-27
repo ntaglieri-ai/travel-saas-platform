@@ -1,7 +1,8 @@
 'use client'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Search, SlidersHorizontal } from 'lucide-react'
-import { QuoteFields } from '@/components/dashboard/quote-fields'
+import { ProposalEditor } from '@/components/dashboard/proposal-editor'
+import { matis } from '@/lib/matis'
 import { categories, euros, filterOffers, stateOf, states, type Offer } from '@/lib/catalog'
 import { itDate } from '@/lib/desk'
 import Link from 'next/link'
@@ -19,28 +20,6 @@ type Props = {
   clients: { id: string; name: string; phone: string | null }[]
   trips: { id: string; client_name: string; destination: string; slug: string }[]
   shares: { offer_id: string; trip_id: string }[]
-}
-
-function ExampleQuote({ offer }: { offer: Offer }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  return (
-    <>
-      <button className="underline" onClick={() => ref.current?.showModal()}>
-        Simula preventivo →
-      </button>
-      <dialog
-        ref={ref}
-        className="m-auto w-[min(94vw,32rem)] rounded-2xl bg-white p-6 backdrop:bg-black/50"
-        aria-label="Simula preventivo"
-      >
-        <h2 className="text-xl font-bold mb-4">Simula preventivo</h2>
-        <QuoteFields offers={[offer]} initial={{ offer_id: offer.id, people: 2 }} />
-        <button className="btn-primary mt-4" onClick={() => ref.current?.close()}>
-          Chiudi
-        </button>
-      </dialog>
-    </>
-  )
 }
 
 export function CatalogDesk({
@@ -267,7 +246,7 @@ export function CatalogDesk({
                     />
                   )}
                   {preview ? (
-                    <ExampleQuote offer={o} />
+                    <ProposalEditor offer={o} today={today} brand={{ ...matis, color: matis.primaryColor }} />
                   ) : (
                     <Link className="underline" href={'/dashboard/clienti?offerta=' + o.id}>
                       Prepara preventivo →
