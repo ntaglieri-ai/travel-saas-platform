@@ -1,9 +1,8 @@
-import '../dashboard/desk.css'
 import './matis.css'
 import { matis } from '@/lib/matis'
 import { brandCssVars } from '@/lib/brand-colors'
 export const metadata = {
-  title: 'Matis Travel · Avezzano',
+  title: 'Matis Travel · Area riservata',
   applicationName: 'Matis Travel',
   description: 'Proposte e programmi di viaggio di Matis Travel, Avezzano.',
   robots: { index: false, follow: false },

@@ -25,7 +25,7 @@ const choices = [
   { title: 'Viaggio digitale', text: 'Il programma sul telefono del cliente.', icon: Smartphone },
 ]
 type Props = {
-  agency?: string
+  agency: string
   brand: Brand
   offers: Offer[]
   requests?: { id: string; people: number; subject: string; amount: number | null; offer_id: string | null }[]
@@ -59,7 +59,6 @@ function fromOffer(o: Offer, mode: number): Draft {
   }
 }
 export function DeskHome({ agency, brand, offers, requests = [], trips = [], unavailable }: Props) {
-  const demo = !agency
   const dialog = useRef<HTMLDialogElement>(null),
     file = useRef<HTMLInputElement>(null),
     program = useRef<HTMLTextAreaElement>(null)
@@ -190,8 +189,7 @@ export function DeskHome({ agency, brand, offers, requests = [], trips = [], una
       wait(false)
     }
   }
-  const samples = demo ? [2, 0, 1].map((i, j) => fromOffer(offers[i], (j + 1) % 3)) : []
-  const list = [...rows, ...samples, ...(demo ? [] : offers.map((o) => fromOffer(o, 0)))]
+  const list = [...rows, ...offers.map((o) => fromOffer(o, 0))]
   const price = request?.amount ?? Number(draft.price)
   return (
     <div className="studio">
@@ -261,10 +259,7 @@ export function DeskHome({ agency, brand, offers, requests = [], trips = [], una
       </section>
       <div className="formats">
         {choices.map(({ icon: Icon, title, text }, i) => (
-          <button
-            key={title}
-            onClick={() => open(demo ? fromOffer(offers[[1, 2, 0][i]], i) : { ...empty, mode: i })}
-          >
+          <button key={title} onClick={() => open({ ...empty, mode: i })}>
             <span>
               <Icon />
             </span>
@@ -296,18 +291,16 @@ export function DeskHome({ agency, brand, offers, requests = [], trips = [], una
               </small>
             </b>
             <small>{choices[d.mode].title}</small>
-            <em>{i < rows.length ? 'Bozza temporanea' : demo ? 'Esempio' : 'Usa come modello'}</em>
+            <em>{i < rows.length ? 'Bozza temporanea' : 'Usa come modello'}</em>
             <ChevronRight />
           </button>
         ))}
       </div>
       {!list.length && <p>Carica un documento o crea la prima bozza.</p>}
-      {!demo && (
-        <div className="tools">
-          <Link href="/dashboard/clienti">Apri proposte →</Link>
-          <Link href="/dashboard/itinerari">Riprendi un viaggio →</Link>
-        </div>
-      )}
+      <div className="tools">
+        <Link href="/dashboard/clienti">Apri proposte →</Link>
+        <Link href="/dashboard/itinerari">Riprendi un viaggio →</Link>
+      </div>
       <dialog
         ref={dialog}
         onClose={() => show(null)}
@@ -486,82 +479,79 @@ export function DeskHome({ agency, brand, offers, requests = [], trips = [], una
                   Scarica testo
                 </a>
               )}
-              {!demo && (
-                <>
-                  <hr className="my-4" />
-                  {mode !== 0 && (
-                    <label>
-                      {mode === 1 ? 'Preventivo esistente' : 'Viaggio del cliente'}
-                      <select
-                        required
-                        value={target}
-                        onChange={(e) => {
-                          choose(e.target.value)
-                          tell('')
-                          share('')
-                        }}
-                      >
-                        <option value="">Seleziona…</option>
-                        {mode === 1
-                          ? requests.map((r) => (
-                              <option disabled={r.amount == null} key={r.id} value={r.id}>
-                                {r.subject} · {r.people} pers. · {r.amount ?? 'Totale mancante'} € ·{' '}
-                                {r.id.slice(0, 6)}
-                              </option>
-                            ))
-                          : trips.map((t) => (
-                              <option key={t.id} value={t.id}>
-                                {t.client_name} · {t.destination}
-                              </option>
-                            ))}
-                      </select>
-                    </label>
-                  )}
-                  {mode !== 0 && (
-                    <small>
-                      {mode === 1
-                        ? 'Il nuovo link sostituisce quello precedente. Chiunque lo riceva può leggere la proposta.'
-                        : 'Il titolo e il programma saranno subito visibili come tappa nel viaggio selezionato.'}
-                    </small>
-                  )}
-                  {!link && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        if (
-                          e.currentTarget.form?.reportValidity() &&
-                          (mode === 0 ||
-                            window.confirm(
-                              mode === 1
-                                ? 'Creare il link e sostituire quello eventualmente esistente?'
-                                : 'Pubblicare la tappa nel viaggio selezionato?',
-                            ))
-                        )
-                          commit()
-                      }}
-                      className="solid mt-3"
-                      disabled={mode !== 0 && !target}
-                    >
-                      {
-                        ['Salva bozza nel catalogo', 'Crea link alla proposta', 'Pubblica tappa nel viaggio'][
-                          mode
-                        ]
-                      }
-                    </button>
-                  )}
-                  {link &&
-                    (mode === 1 ? (
-                      <input
-                        aria-label="Link alla proposta"
-                        readOnly
-                        value={link}
-                        onFocus={(e) => e.target.select()}
-                      />
-                    ) : (
-                      <Link href={link}>Apri →</Link>
-                    ))}
-                </>
+
+              <hr className="my-4" />
+              {mode !== 0 && (
+                <label>
+                  {mode === 1 ? 'Preventivo esistente' : 'Viaggio del cliente'}
+                  <select
+                    required
+                    value={target}
+                    onChange={(e) => {
+                      choose(e.target.value)
+                      tell('')
+                      share('')
+                    }}
+                  >
+                    <option value="">Seleziona…</option>
+                    {mode === 1
+                      ? requests.map((r) => (
+                          <option disabled={r.amount == null} key={r.id} value={r.id}>
+                            {r.subject} · {r.people} pers. · {r.amount ?? 'Totale mancante'} € ·{' '}
+                            {r.id.slice(0, 6)}
+                          </option>
+                        ))
+                      : trips.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.client_name} · {t.destination}
+                          </option>
+                        ))}
+                  </select>
+                </label>
               )}
+              {mode !== 0 && (
+                <small>
+                  {mode === 1
+                    ? 'Il nuovo link sostituisce quello precedente. Chiunque lo riceva può leggere la proposta.'
+                    : 'Il titolo e il programma saranno subito visibili come tappa nel viaggio selezionato.'}
+                </small>
+              )}
+              {!link && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    if (
+                      e.currentTarget.form?.reportValidity() &&
+                      (mode === 0 ||
+                        window.confirm(
+                          mode === 1
+                            ? 'Creare il link e sostituire quello eventualmente esistente?'
+                            : 'Pubblicare la tappa nel viaggio selezionato?',
+                        ))
+                    )
+                      commit()
+                  }}
+                  className="solid mt-3"
+                  disabled={mode !== 0 && !target}
+                >
+                  {
+                    ['Salva bozza nel catalogo', 'Crea link alla proposta', 'Pubblica tappa nel viaggio'][
+                      mode
+                    ]
+                  }
+                </button>
+              )}
+              {link &&
+                (mode === 1 ? (
+                  <input
+                    aria-label="Link alla proposta"
+                    readOnly
+                    value={link}
+                    onFocus={(e) => e.target.select()}
+                  />
+                ) : (
+                  <Link href={link}>Apri →</Link>
+                ))}
             </fieldset>
             <p role="status">{message}</p>
           </form>

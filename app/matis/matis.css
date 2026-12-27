@@ -29,229 +29,97 @@
   .mt-entry {
     min-height: 100dvh;
     display: grid;
-    grid-template-columns: 52% 1fr;
-    background: white;
-  }
-  .mt-view,
-  .mt-trip section {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    background-color: #0a3854;
-    background-size: cover;
-    background-position: center;
-    color: #fff;
-  }
-  .mt-view {
-    padding: 9%;
-  }
-  .mt-view h2,
-  .mt-trip h1 {
-    font:
-      400 clamp(54px, 5.6vw, 94px)/1 var(--font-instrument),
-      Georgia,
-      serif;
-    letter-spacing: -0.035em;
-    margin-top: 18px;
-  }
-  .mt-panel {
-    padding: 36px 8%;
-    display: grid;
     place-items: center;
+    padding: 28px 16px;
   }
   .mt-inner {
-    width: min(100%, 390px);
+    width: min(100%, 416px);
     min-width: 0;
-  }
-  .mt-inner > .matis-mark {
-    margin-bottom: 36px;
-  }
-  .mt-inner h1 {
-    font-weight: 720;
-    font-size: 34px;
-    letter-spacing: -0.045em;
-    line-height: 1.13;
-  }
-  .mt-inner > p {
-    margin-top: 10px;
-    color: #536e80;
-  }
-  .mt-inner form {
-    margin-top: 28px;
-    display: grid;
-    gap: 10px;
-  }
-  .mt-inner label,
-  .mt-inner a,
-  .mt-area nav {
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .mt-inner a:hover,
-  .mt-trip a:hover {
-    text-decoration: underline;
-  }
-  .mt-inner button {
-    cursor: pointer;
-  }
-  .mt-inner input {
-    border: 1px solid #cbd9e2;
-    border-radius: 10px;
-    width: 100%;
-    height: 48px;
-    padding: 0 14px;
     background: white;
-    color: #0a3854;
-  }
-  #m-email {
-    margin-bottom: 10px;
-  }
-  #m-password {
-    padding-right: 52px;
-  }
-  .mt-go,
-  .mt-explore a,
-  .mt-trip header,
-  .mt-trip summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .mt-go {
-    background: #0a3854;
-    color: white;
-    font-weight: 650;
-    border-radius: 10px;
-    padding: 14px 18px;
-    margin-top: 14px;
-  }
-  .mt-go:hover {
-    background: #125278;
-  }
-  .mt-explore {
-    border-top: 1px solid #dfe7ed;
-    margin-top: 32px;
-    padding-top: 22px;
-    display: grid;
-    gap: 13px;
-  }
-  .mt-explore strong,
-  .mt-trip section p {
-    color: #bc2927;
-    font-size: 12px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-  .mt-area .vd-main {
-    width: 100%;
-    max-width: 1360px;
-    margin: auto;
-  }
-  .mt-trip {
-    max-width: 660px;
-    margin: auto;
-    min-height: 100dvh;
-    background: white;
-    box-shadow: 0 12px 60px #0a385412;
-  }
-  .mt-trip header {
-    padding: 10px 5%;
-    font-size: 13px;
-  }
-  .mt-trip section {
-    min-height: clamp(265px, 41vh, 420px);
-    padding: 6%;
-  }
-  .mt-trip section p {
-    color: white;
-  }
-  .mt-trip h1 {
-    margin: 8px 0 16px;
-    font-size: clamp(58px, 11vw, 90px);
-  }
-  .mt-days {
-    padding: 6%;
-  }
-  .mt-days h2 {
-    font-size: 24px;
-    font-weight: 700;
-    letter-spacing: -0.04em;
-    margin-bottom: 14px;
-  }
-  .mt-days details {
-    border-bottom: 1px solid #e1e9ed;
-    padding: 18px 0;
-  }
-  .mt-days summary {
-    cursor: pointer;
-    gap: 12px;
-    font-weight: 620;
-    list-style: none;
-  }
-  .mt-days summary::-webkit-details-marker {
-    display: none;
-  }
-  .mt-days summary span {
-    flex: none;
-    color: #b72626;
-    font-size: 13px;
-    width: 52px;
-  }
-  .mt-days summary svg {
-    margin-left: auto;
-    flex: none;
-  }
-  .mt-days details[open] svg {
-    transform: rotate(180deg);
-  }
-  .mt-days details p {
-    margin: 10px 12px 0 64px;
-    line-height: 1.6;
-    color: #4a6476;
-    font-size: 15px;
-  }
-  .mt-days small {
-    display: block;
-    color: #637987;
-    margin-top: 26px;
-  }
-  @media (max-width: 800px) {
-    .mt-entry {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto 1fr;
+    padding: clamp(24px, 6vw, 40px);
+    border: 1px solid #dfe8ef;
+    border-radius: 18px;
+    box-shadow: 0 12px 40px #123c5510;
+    .matis-mark {
+      display: flex;
+      margin: 0 auto 24px;
     }
-    .mt-view {
-      min-height: 165px;
-      padding: 22px 7%;
-      background-position: center 55%;
+    h1 {
+      font:
+        700 24px/1.2 var(--font-geist),
+        system-ui,
+        sans-serif;
+      letter-spacing: -0.03em;
+      text-align: center;
     }
-    .mt-view h2 {
-      font-size: 36px;
-      margin-top: 8px;
+    form {
+      display: grid;
+      gap: 9px;
+      min-width: 0;
     }
-    .mt-view span {
-      font-size: 12px;
+    > form {
+      margin-top: 28px;
     }
-    .mt-panel {
-      padding: 20px 7% 36px;
+    form.rounded-3xl {
+      padding: 0;
+      border: 0;
+      background: white;
+      box-shadow: none;
     }
-    .mt-inner > .matis-mark {
-      margin-bottom: 14px;
+    label,
+    a {
+      font-size: 14px;
+      font-weight: 600;
     }
-    .mt-area > header {
-      flex-wrap: wrap;
-      height: auto;
-      justify-content: center;
-      padding: 8px 10px 14px;
+    a {
+      color: #185883;
+      font-size: 13px;
     }
-    .mt-area nav {
-      gap: 10px;
+    a:hover {
+      text-decoration: underline;
     }
-    .mt-area nav a {
-      white-space: nowrap;
-      font-size: 12px;
+    button {
+      cursor: pointer;
     }
-    .mt-trip section div {
+    button:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+    input:not([type='hidden']) {
+      display: block;
+      border: 1px solid #bdcfdb;
+      border-radius: 9px;
+      width: 100%;
+      height: 46px;
+      padding: 0 12px;
+      background: white;
+      color: #0a3854;
+      font-size: 16px;
+    }
+    input:focus-visible {
+      outline: 3px solid #cce4f6;
+      outline-offset: 1px;
+      border-color: #246289;
+    }
+    #m-email {
+      margin-bottom: 10px;
+    }
+    #m-password {
+      padding-right: 52px;
+    }
+    button[type='submit'] {
+      background: #0a3854;
+      color: white;
+      font-weight: 650;
+      border-radius: 9px;
+      height: 46px;
+      margin-top: 14px;
+      text-align: center;
+    }
+    button[type='submit']:hover {
+      background: #125278;
+    }
+    [role='alert'] {
       font-size: 14px;
     }
   }

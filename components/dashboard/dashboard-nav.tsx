@@ -15,28 +15,18 @@ const LINKS = [
   { href: '/dashboard/branding', label: 'Impostazioni', icon: Palette },
 ]
 
-export function DashboardNav({ className, previewPage }: { className?: string; previewPage?: string }) {
+export function DashboardNav({ className }: { className?: string }) {
   const pathname = usePathname()
   const matis = isMatis(useAgency().name)
 
   return (
     <nav aria-label="Gestionale" className={cn('flex gap-1', className)}>
       {LINKS.filter((l) => !matis || l.href !== '/dashboard/branding').map(({ href, label, icon: Icon }) => {
-        const active = previewPage
-          ? href === previewPage
-          : href === '/dashboard'
-            ? pathname === href
-            : pathname.startsWith(href)
+        const active = href === '/dashboard' ? pathname === href : pathname.startsWith(href)
         return (
           <Link
             key={href}
-            href={
-              previewPage && href === '/dashboard'
-                ? '/anteprima/matis'
-                : previewPage && href === '/dashboard/catalogo'
-                  ? '/anteprima/matis?modulo=catalogo'
-                  : href
-            }
+            href={href}
             aria-current={active ? 'page' : undefined}
             className={cn(
               'flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',

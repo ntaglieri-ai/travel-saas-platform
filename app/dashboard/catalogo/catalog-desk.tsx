@@ -1,8 +1,6 @@
 'use client'
 import { useState } from 'react'
 import { Search, SlidersHorizontal } from 'lucide-react'
-import { ProposalEditor } from '@/components/dashboard/proposal-editor'
-import { matis } from '@/lib/matis'
 import { categories, euros, filterOffers, stateOf, states, type Offer } from '@/lib/catalog'
 import { itDate } from '@/lib/desk'
 import Link from 'next/link'
@@ -16,7 +14,6 @@ type Props = {
   today: string
   agency: string
   brand: string
-  preview?: boolean
   clients: { id: string; name: string; phone: string | null }[]
   trips: { id: string; client_name: string; destination: string; slug: string }[]
   shares: { offer_id: string; trip_id: string }[]
@@ -28,13 +25,11 @@ export function CatalogDesk({
   today,
   agency,
   brand,
-  preview = false,
   clients,
   trips,
   shares,
 }: Props) {
-  const [examples, setExamples] = useState(initial)
-  const data = preview ? examples : initial
+  const data = initial
   const [cat, category] = useState(initialCategory)
   const [query, search] = useState('')
   const [statusFilter, filter] = useState('')
@@ -46,37 +41,11 @@ export function CatalogDesk({
     filter('')
     sort('departure')
   }
-  function saveExample(data: FormData) {
-    const str = (key: string) => String(data.get(key) ?? '').trim()
-    if (str('expires') > str('departure')) return 'La scadenza deve precedere o coincidere con la partenza.'
-    if (str('days') && (+str('days') < 1 || +str('days') > 365))
-      return 'La durata deve essere tra 1 e 365 giorni.'
-    if (str('photo') && !str('photo').startsWith('https://')) return 'Usa una foto HTTPS.'
-    const offer: Offer = {
-      id: str('id') || crypto.randomUUID(),
-      title: str('title'),
-      destination: str('destination'),
-      category: str('category'),
-      days: Number(str('days')) || null,
-      description: str('description'),
-      photo: str('photo'),
-      highlights: str('highlights'),
-      price: Number(str('price')),
-      seats: str('seats') ? Number(str('seats')) : null,
-      departure: str('departure'),
-      expires: str('expires'),
-      status: str('status'),
-    }
-    setExamples((rows) => [offer, ...rows.filter((row) => row.id !== offer.id)])
-    clear()
-    return ''
-  }
   function form(o?: Offer, copy = false) {
     return (
       <RecordForm
         label={o ? (copy ? 'Duplica' : 'Modifica') : 'Nuova offerta'}
         kind="offers"
-        onPreview={preview ? saveExample : undefined}
         agency={agency}
         id={copy ? undefined : o?.id}
       >
@@ -227,7 +196,7 @@ export function CatalogDesk({
                   </div>
                   {form(o)}
                   {form(o, true)}
-                  {!preview && (status === 'Pubblicata' || shared.length > 0) && (
+                  {(status === 'Pubblicata' || shared.length > 0) && (
                     <Share
                       key={shared.join()}
                       agency={agency}
@@ -245,13 +214,9 @@ export function CatalogDesk({
                       shared={shared}
                     />
                   )}
-                  {preview ? (
-                    <ProposalEditor offer={o} today={today} brand={{ ...matis, color: matis.primaryColor }} />
-                  ) : (
-                    <Link className="underline" href={'/dashboard/clienti?offerta=' + o.id}>
-                      Prepara preventivo →
-                    </Link>
-                  )}
+                  <Link className="underline" href={'/dashboard/clienti?offerta=' + o.id}>
+                    Prepara preventivo →
+                  </Link>
                 </div>
               </div>
             </article>
