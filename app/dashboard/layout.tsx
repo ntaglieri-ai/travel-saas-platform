@@ -1,6 +1,4 @@
-import { isMatis } from '@/lib/matis'
 import './desk.css'
-import { DeskInstall } from '@/components/dashboard/desk-install'
 import { DeskHeader } from '@/components/dashboard/desk-header'
 import { ShieldX } from 'lucide-react'
 import type { Metadata } from 'next'
@@ -11,54 +9,24 @@ import { DashboardNav } from '@/components/dashboard/dashboard-nav'
 import { Button } from '@/components/ui/button'
 import { staffContext, staffSession } from '@/lib/staff'
 import { AgencyProvider } from '@/components/agency-provider'
-import { PlatformHome } from './platform-home'
-import { switchAgency, leaveAgency } from './switch'
 import { signOut } from '../login/actions'
 
 export const metadata: Metadata = {
-  title: { default: 'Gestionale', template: '%s · Gestionale' },
+  title: { default: 'Matis Travel', template: '%s · Matis Travel' },
   robots: { index: false, follow: false },
 }
 
 /** Every /dashboard page: signed-in agency staff only, in a desktop back-office shell. */
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await staffSession()
-  if (!session) redirect('/login?next=/dashboard')
+  if (!session) redirect('/matis')
   if (session.unavailable)
     return <main className="p-8">Servizio temporaneamente non disponibile. Riprova tra poco.</main>
   const email = session.user.email ?? ''
-  if (session.platform && !session.member) return <PlatformHome choices={session.choices} email={email} />
-  if (!session.choices.length) return <NotAMember email={email} />
-  const picker = (
-    <form action={switchAgency} className="flex items-center gap-2 p-4">
-      <select
-        aria-label="Agenzia"
-        name="agency"
-        defaultValue={session.member?.agency_id}
-        className="min-w-0 rounded-lg bg-background p-2 text-foreground"
-      >
-        {session.choices.map((m) => (
-          <option key={m.agency_id} value={m.agency_id}>
-            {m.name}
-          </option>
-        ))}
-      </select>
-      <Button type="submit" variant="secondary">
-        Apri
-      </Button>
-    </form>
-  )
-  if (!session.member)
-    return (
-      <main className="mx-auto max-w-md py-16">
-        <h1>Scegli agenzia</h1>
-        {picker}
-      </main>
-    )
+  if (!session.member) return <NotAMember email={email} />
   const staff = await staffContext()
   if (!staff) return <NotAMember email={email} />
   const { agency } = staff
-  const matis = isMatis(agency.name)
 
   return (
     <AgencyProvider key={agency.id} initialAgency={agency}>
@@ -77,15 +45,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <DashboardNav />
             </div>
             <div className="flex items-center px-4 py-2 gap-3 lg:mt-auto lg:flex-wrap whitespace-nowrap">
-              {!matis &&
-                (session.platform ? (
-                  <form action={leaveAgency}>
-                    <button className="text-xs text-slate-300">← Agenzie</button>
-                  </form>
-                ) : (
-                  session.choices.length > 1 && picker
-                ))}
-              {!matis && <DeskInstall />}
               <a href={'/?agenzia=' + agency.id} className="text-xs">
                 Portale ↗
               </a>
@@ -95,7 +54,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
                 </button>
               </form>
             </div>
-            <Link href={matis ? '/dashboard' : '/dashboard/branding'} className="sidebar-footer">
+            <Link href="/dashboard" className="sidebar-footer">
               <span className="avatar">
                 {agency.logoUrl ? (
                   <BrandLogo logoUrl={agency.logoUrl} name={agency.name} />

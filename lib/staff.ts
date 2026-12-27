@@ -1,6 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
-import { cookies } from 'next/headers'
+import { matisMembership } from './matis'
 import { AGENCY_COLUMNS, agencyFromRow, type AgencyRow } from './agency'
 import { createSessionClient } from './supabase-session'
 
@@ -32,13 +32,11 @@ export const staffSession = cache(async () => {
         name: m.agencies?.name ?? 'Agenzia',
       }))
   }
-  const selected = (await cookies()).get(STAFF_COOKIE)?.value
-  const member =
-    choices.find((m) => m.agency_id === selected) ?? (!platform && choices.length === 1 ? choices[0] : null)
+  const member = matisMembership(choices)
   return {
     db,
     user,
-    choices,
+    choices: member ? [member] : [],
     member,
     platform,
     unavailable: unavailable || Boolean(role.error && role.error.code !== 'PGRST202'),

@@ -115,10 +115,8 @@ async function refreshStaffSession(request: NextRequest) {
 
   if (!user && isStaffPath(request.nextUrl.pathname)) {
     const login = request.nextUrl.clone()
-    login.pathname = '/login'
-    login.search = `?next=${encodeURIComponent(request.nextUrl.pathname)}`
-    const id = identityId(request.nextUrl.pathname.split('/dashboard/avvio/')[1])
-    if (id) login.searchParams.set('agenzia', id)
+    login.pathname = '/matis'
+    login.search = ''
     return NextResponse.redirect(login)
   }
 

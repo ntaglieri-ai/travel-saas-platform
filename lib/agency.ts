@@ -1,9 +1,5 @@
-/**
- * White-label agency model shared by server and client code.
- * Server-only fetching lives in `lib/agency-server.ts`.
- */
+import { matis } from './matis'
 
-/** The original "luxury editorial" palette: maritime navy and Speicherstadt copper. */
 export const LUXURY_DEFAULT_COLORS = {
   primary: '#0F172A',
   accent: '#D97706',
@@ -22,10 +18,10 @@ export type Agency = {
 
 export const DEFAULT_AGENCY: Agency = {
   id: '',
-  name: 'Diario di viaggio',
+  name: matis.name,
   logoUrl: null,
-  primaryColor: LUXURY_DEFAULT_COLORS.primary,
-  accentColor: LUXURY_DEFAULT_COLORS.accent,
+  primaryColor: matis.primaryColor,
+  accentColor: matis.accentColor,
   emergencyPhone: null,
 }
 
