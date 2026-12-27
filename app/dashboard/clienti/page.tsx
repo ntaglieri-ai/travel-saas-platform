@@ -1,3 +1,4 @@
+import { QuoteFields } from '@/components/dashboard/quote-fields'
 import { portalFields, secureUrl, expiry, itDate } from '@/lib/desk'
 import Link from 'next/link'
 import { staffContext } from '@/lib/staff'
@@ -24,7 +25,11 @@ type RequestRow = {
   offer_id: string
   status: string
 }
-export default async function CRM({ searchParams }: { searchParams: Promise<{ q?: string; offerta?: string }> }) {
+export default async function CRM({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; offerta?: string }>
+}) {
   const s = await staffContext()
   if (!s) return null
   const agency = s.agency.id
@@ -60,35 +65,37 @@ export default async function CRM({ searchParams }: { searchParams: Promise<{ q?
           optional
           value={c?.segment}
         />
-        <Field name="passport_expiry" label="Scadenza passaporto" type="date" optional value={c?.passport_expiry} />
+        <Field
+          name="passport_expiry"
+          label="Scadenza passaporto"
+          type="date"
+          optional
+          value={c?.passport_expiry}
+        />
         <Field label="Note interne" type="area" name="notes" optional value={c?.notes} />
       </RecordForm>
     )
   }
   function deal(c: Client, r?: RequestRow) {
     return (
-      <RecordForm kind="requests" label={r ? 'Modifica pratica' : 'Nuova richiesta'} agency={agency} id={r?.id}>
+      <RecordForm
+        kind="requests"
+        label={r ? 'Modifica pratica' : 'Nuova richiesta'}
+        agency={agency}
+        id={r?.id}
+      >
         <input type="hidden" name="client_id" value={c.id} />
         <strong>{c.name}</strong>
-        <Field
-          label="Destinazione e periodo"
-          name="subject"
-          value={r ? r.subject : picked ? picked.destination + ' · ' + itDate(picked.departure) : ''}
+        <QuoteFields
+          offers={offers.data ?? []}
+          editing={Boolean(r)}
+          initial={r ?? { people: 2, offer_id: picked?.id }}
         />
-        <Field
-          label="Offerta"
-          name="offer_id"
-          optional
-          options={(offers.data ?? []).map((o) => [o.id, o.title + ' · ' + o.departure])}
-          value={r ? r.offer_id : picked?.id}
-        />
-        <Field label="Partecipanti" type="number" name="people" value={r?.people ?? 2} />
-        <Field label="Preventivo totale (€)" name="amount" type="number" optional value={r?.amount} />
         <Field
           name="status"
           label="Stato"
           options={choices('Richiesta|Preventivo|Confermata|Persa')}
-          value={r?.status ?? 'Richiesta'}
+          value={r?.status ?? (picked ? 'Preventivo' : 'Richiesta')}
         />
         <Field
           label="Portale per pratica confermata"
@@ -99,7 +106,6 @@ export default async function CRM({ searchParams }: { searchParams: Promise<{ q?
             .map((t) => [t.id, t.client_name + ' · ' + t.destination + ' · ' + t.slug])}
           value={r?.trip_id}
         />
-        {!r && picked && <p>Quota a persona € {picked.price}. Inserisci il totale concordato.</p>}
         <Field
           name="payment"
           label="Pagamento"
@@ -115,7 +121,7 @@ export default async function CRM({ searchParams }: { searchParams: Promise<{ q?
   return (
     <div className="grid gap-5">
       <div>
-        <h2 className="mb-3 text-base font-bold">🚀 Portali Operativi Agenzia</h2>
+        <h2 className="mb-3 text-base font-bold">Portali operativi</h2>
         <div className="portals-grid">
           {Object.entries(portalFields).map(([k, label]) => {
             const url = secureUrl(s.agency.portals?.[k])
@@ -136,7 +142,7 @@ export default async function CRM({ searchParams }: { searchParams: Promise<{ q?
           })}
         </div>
         {picked && (
-          <p className="mb-4 rounded-lg bg-indigo-100 p-3">
+          <p className="mb-4 rounded-lg bg-sky-50 p-3">
             Offerta selezionata · <b>{picked.title}</b> — Scegli “Nuova richiesta” per il cliente.{' '}
             <Link className="underline" href="/dashboard/clienti">
               Deseleziona
@@ -144,7 +150,7 @@ export default async function CRM({ searchParams }: { searchParams: Promise<{ q?
           </p>
         )}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-bold">👥 Anagrafica Clienti & Pratiche</h2>
+          <h2 className="text-base font-bold">Clienti e pratiche</h2>
           <form>
             {picked && <input name="offerta" type="hidden" value={picked.id} />}
             <input
@@ -234,7 +240,8 @@ export default async function CRM({ searchParams }: { searchParams: Promise<{ q?
                                 value={offers.data?.find((o) => o.id === r.offer_id)?.destination}
                               />
                               <p>
-                                Il link e il QR saranno disponibili nell’editor itinerari. Nessun invio automatico.
+                                Il link e il QR saranno disponibili nell’editor itinerari. Nessun invio
+                                automatico.
                               </p>
                             </RecordForm>
                           )}

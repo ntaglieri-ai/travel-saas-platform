@@ -28,7 +28,6 @@ export function waLink(phone: string, text: string) {
     ? 'https://wa.me/' + number.replace(/^\+/, '') + '?text=' + encodeURIComponent(text)
     : undefined
 }
-export const categories = ['Mare & Relax', 'Tour & Cultura', 'Capitali & Weekend', 'Altro']
 export function itDate(date: string) {
   return date?.split('-').reverse().join('/') || '—'
 }

@@ -34,7 +34,9 @@ export default async function Editor({ params }: { params: Promise<{ id: string 
         <Field
           label="Tipo"
           name="kind"
-          options={choices('Volo|Hotel|Transfer|Treno|Nave|Escursione|Attività|Assistenza')}
+          options={choices(
+            'Volo|Hotel|Transfer|Bus|Treno|Nave|Crociera|Autonoleggio|Escursione|Visita guidata|Ristorante|Attività|Assistenza',
+          )}
           value={t?.kind}
         />
         <Field label="Titolo" name="title" value={t?.title} />

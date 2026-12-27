@@ -64,7 +64,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <DeskHeader admin={staff.admin} />
         {process.env.NEXT_PUBLIC_LOCAL_DESK === '1' && (
           <div className="bg-amber-50 p-2 text-center text-xs text-amber-950">
-            Archivio locale · I viaggi sono consultabili solo su questo PC. I servizi esterni richiedono Internet.
+            Archivio locale · I viaggi sono consultabili solo su questo PC. I servizi esterni richiedono
+            Internet.
           </div>
         )}
         <div className="workspace">
@@ -76,7 +77,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <div className="flex items-center px-4 py-2 gap-3 lg:mt-auto lg:flex-wrap whitespace-nowrap">
               {session.platform ? (
                 <form action={leaveAgency}>
-                  <button className="text-xs text-slate-300">← Super Admin</button>
+                  <button className="text-xs text-slate-300">← Agenzie</button>
                 </form>
               ) : (
                 session.choices.length > 1 && picker
@@ -129,8 +130,8 @@ function NotAMember({ email }: { email: string }) {
         <p className="text-xs font-medium tracking-[0.24em] text-accent uppercase">Accesso in attesa</p>
         <h1 className="font-serif text-5xl leading-none text-balance">Account non ancora abilitato</h1>
         <p className="text-sm leading-relaxed text-muted-foreground text-pretty">
-          Sei entrato come <span className="font-medium text-foreground">{email}</span>, ma questo account non è
-          ancora collegato all’agenzia. Chiedi a un amministratore di aggiungerti allo staff.
+          Sei entrato come <span className="font-medium text-foreground">{email}</span>, ma questo account non
+          è ancora collegato all’agenzia. Chiedi a un amministratore di aggiungerti allo staff.
         </p>
       </div>
       <form action={signOut}>

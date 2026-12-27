@@ -1,4 +1,6 @@
 'use client'
+import { isMatis } from '@/lib/matis'
+import { MatisMark } from './matis-mark'
 import { useAgency } from '@/components/agency-provider'
 import { BrandLogo } from '@/components/brand-logo'
 import Link from 'next/link'
@@ -12,7 +14,7 @@ export function DeskHeader({ admin }: { admin: boolean }) {
   const title =
     (
       {
-        catalogo: 'Catalogo Promozioni & Pacchetti Standard',
+        catalogo: 'Offerte e pacchetti',
         clienti: 'CRM Clienti, Viaggi & Portali Operativi',
         itinerari: 'Editor Itinerario',
         branding: 'Impostazioni Agenzia, Brand & Canali',
@@ -22,8 +24,14 @@ export function DeskHeader({ admin }: { admin: boolean }) {
     <header>
       <div className="brand-area">
         <Link className="logo" href="/dashboard">
-          <BrandLogo logoUrl={agency.logoUrl} name={agency.name} />
-          <b className="truncate max-w-[42vw]">{agency.name}</b>
+          {isMatis(agency.name) && !agency.logoUrl ? (
+            <MatisMark />
+          ) : (
+            <>
+              <BrandLogo logoUrl={agency.logoUrl} name={agency.name} />
+              <b className="truncate max-w-[42vw]">{agency.name}</b>
+            </>
+          )}
         </Link>
         <span className="divider">|</span>
         <span className="page-indicator">{title}</span>
@@ -36,7 +44,7 @@ export function DeskHeader({ admin }: { admin: boolean }) {
         )}
         {home && admin && (
           <Link className="action-link" href="/dashboard/branding">
-            ⚙️ Configura Agenzia
+            Configura agenzia
           </Link>
         )}
         {home && (
@@ -44,14 +52,9 @@ export function DeskHeader({ admin }: { admin: boolean }) {
             + Nuovo Itinerario
           </Link>
         )}
-        {section === 'catalogo' && (
-          <button className="btn-primary" onClick={() => document.getElementById('new-offers')?.click()}>
-            + Nuova Offerta
-          </button>
-        )}
         {section === 'clienti' && (
           <Link className="btn-primary" href="/dashboard/catalogo">
-            ✨ Scegli da Catalogo
+            Scegli dal catalogo
           </Link>
         )}
         {section === 'itinerari' &&

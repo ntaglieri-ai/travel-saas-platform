@@ -13,6 +13,7 @@ import {
   Settings2,
   TriangleAlert,
 } from 'lucide-react'
+import { matis, isMatis } from '@/lib/matis'
 import { profileFields, portalFields } from '@/lib/desk'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useState, useTransition } from 'react'
@@ -80,7 +81,8 @@ export function BrandingForm({ initialAgency }: { initialAgency: Agency }) {
   const accentColor = normalizeHex(draft.accentColor) ?? lastValid.accentColor
 
   const dirty = fingerprint(draft) !== fingerprint(saved)
-  const isLuxury = primaryColor === LUXURY_DEFAULT_COLORS.primary && accentColor === LUXURY_DEFAULT_COLORS.accent
+  const isLuxury =
+    primaryColor === LUXURY_DEFAULT_COLORS.primary && accentColor === LUXURY_DEFAULT_COLORS.accent
 
   const update = (field: AgencyField, value: string) => {
     setDraft((prev) => ({ ...prev, [field]: value }))
@@ -144,10 +146,23 @@ export function BrandingForm({ initialAgency }: { initialAgency: Agency }) {
     <div>
       <div className="rise-in flex flex-col gap-3">
         <p className="text-xs font-medium tracking-[0.24em] text-accent uppercase">Identità visiva</p>
+        {isMatis(draft.name) && (
+          <button
+            type="button"
+            className="action-link self-start"
+            onClick={() => {
+              setDraft((previous) => ({ ...previous, ...matis }))
+              setLastValid(matis)
+              setJustSaved(false)
+            }}
+          >
+            Applica colori e sito di Matis Travel
+          </button>
+        )}
         <h1 className="font-serif text-5xl leading-none text-balance sm:text-6xl">Impostazioni Agenzia</h1>
         <p className="max-w-xl text-sm leading-relaxed text-muted-foreground text-pretty">
-          Nome, logo e colori dell’agenzia firmano ogni schermata dell’app e l’icona installata sul telefono dei
-          viaggiatori. L’anteprima si aggiorna mentre scrivi; nulla cambia finché non salvi.
+          Nome, logo e colori dell’agenzia firmano ogni schermata dell’app e l’icona installata sul telefono
+          dei viaggiatori. L’anteprima si aggiorna mentre scrivi; nulla cambia finché non salvi.
         </p>
       </div>
 
@@ -295,7 +310,11 @@ export function BrandingForm({ initialAgency }: { initialAgency: Agency }) {
           >
             {extraFields(Object.keys(portalFields) as (keyof typeof portalFields)[])}
           </FormSection>
-          <FormSection eyebrow="06" title="Integrazioni & automazioni" description="Stato dei canali disponibili">
+          <FormSection
+            eyebrow="06"
+            title="Integrazioni & automazioni"
+            description="Stato dei canali disponibili"
+          >
             <p>WhatsApp · Apertura conversazione con messaggio precompilato</p>
             <p>WhatsApp Cloud API e pubblicazione Meta · In programma</p>
           </FormSection>
@@ -474,7 +493,9 @@ function LivePreview({ name, logoUrl, phone, primaryColor, accentColor, dirty }:
   return (
     <div className="flex flex-col gap-4 rounded-3xl border bg-card p-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">Anteprima live</p>
+        <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
+          Anteprima live
+        </p>
         <span
           className={cn(
             'flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors',
@@ -482,7 +503,10 @@ function LivePreview({ name, logoUrl, phone, primaryColor, accentColor, dirty }:
           )}
         >
           <span
-            className={cn('size-1.5 rounded-full', dirty ? 'animate-pulse bg-accent' : 'bg-muted-foreground/50')}
+            className={cn(
+              'size-1.5 rounded-full',
+              dirty ? 'animate-pulse bg-accent' : 'bg-muted-foreground/50',
+            )}
           />
           {dirty ? 'Non salvata' : 'Come in app'}
         </span>
@@ -550,11 +574,14 @@ function LivePreview({ name, logoUrl, phone, primaryColor, accentColor, dirty }:
               key={label}
               className={cn('relative flex flex-col items-center gap-1 pt-1', active && 'text-foreground')}
             >
-              {active && <span className="absolute -top-1.5 h-0.5 w-6 rounded-full bg-accent" aria-hidden="true" />}
+              {active && (
+                <span className="absolute -top-1.5 h-0.5 w-6 rounded-full bg-accent" aria-hidden="true" />
+              )}
               <span
                 className={cn(
                   'flex h-6 items-center justify-center',
-                  add && 'size-6 rounded-full bg-primary text-primary-foreground transition-colors duration-300',
+                  add &&
+                    'size-6 rounded-full bg-primary text-primary-foreground transition-colors duration-300',
                 )}
               >
                 <Icon className={add ? 'size-3.5' : 'size-4'} aria-hidden="true" />
@@ -576,7 +603,11 @@ function LivePreview({ name, logoUrl, phone, primaryColor, accentColor, dirty }:
 function Swatch({ label, color }: { label: string; color: string }) {
   return (
     <div className="flex items-center gap-2 rounded-xl bg-secondary px-2.5 py-2">
-      <span className="size-5 shrink-0 rounded-md border" style={{ backgroundColor: color }} aria-hidden="true" />
+      <span
+        className="size-5 shrink-0 rounded-md border"
+        style={{ backgroundColor: color }}
+        aria-hidden="true"
+      />
       <div className="min-w-0">
         <dt className="text-muted-foreground">{label}</dt>
         <dd className="font-mono text-foreground">{color}</dd>

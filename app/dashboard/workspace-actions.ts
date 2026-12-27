@@ -1,4 +1,6 @@
 'use server'
+import { categories } from '@/lib/catalog'
+import { secureUrl } from '@/lib/desk'
 import { randomInt } from 'node:crypto'
 import { staffContext } from '@/lib/staff'
 import { revalidatePath } from 'next/cache'
@@ -57,12 +59,13 @@ export async function saveRecord(form: FormData) {
     (!Number.isInteger(Number(payload.days)) || Number(payload.days) < 1 || Number(payload.days) > 365)
   )
     return 'La durata deve essere tra 1 e 365 giorni.'
-  if (kind === 'offers' && payload.photo) {
-    try {
-      if (new URL(payload.photo).protocol !== 'https:') throw Error()
-    } catch {
-      return 'Usa una foto con indirizzo HTTPS valido.'
-    }
+  if (kind === 'offers') {
+    if (!categories.includes(str('category'))) return 'Seleziona la categoria.'
+    if (!payload.title || !payload.destination || !payload.description)
+      return 'Completa titolo, destinazione e programma.'
+    if (payload.photo && !secureUrl(payload.photo)) return 'Usa una foto HTTPS senza credenziali.'
+    if (!/^\d{1,8}(?:\.\d{1,2})?$/.test(str('price'))) return 'Quota non valida.'
+    if (payload.seats && !/^\d+$/.test(payload.seats)) return 'Indica un numero intero di posti.'
   }
   if (kind === 'offers' && str('expires') > str('departure'))
     return 'La scadenza deve precedere o coincidere con la partenza.'

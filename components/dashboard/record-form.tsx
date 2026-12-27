@@ -9,6 +9,7 @@ export function RecordForm({
   id = '',
   trip = '',
   remove = false,
+  onPreview,
   children,
 }: {
   label: string
@@ -17,8 +18,10 @@ export function RecordForm({
   id?: string
   trip?: string
   remove?: boolean
+  onPreview?: (data: FormData) => string
   children?: ReactNode
 }) {
+  const [version, reset] = useState(0)
   const ref = useRef<HTMLDialogElement>(null)
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false)
@@ -43,23 +46,25 @@ export function RecordForm({
         aria-label={label}
         ref={ref}
         className="m-auto max-h-[90dvh] w-[min(94vw,36rem)] overflow-auto rounded-3xl bg-card p-6 text-foreground backdrop:bg-black/50"
+        onClose={() => reset((v) => v + 1)}
         onCancel={(e) => {
           if (busy) e.preventDefault()
         }}
       >
         <form
+          key={version}
           className="grid gap-4"
           onSubmit={async (e) => {
             e.preventDefault()
             const node = e.currentTarget
             setBusy(true)
             try {
-              const msg = await saveRecord(new FormData(node))
+              const data = new FormData(node)
+              const msg = onPreview ? onPreview(data) : await saveRecord(data)
               setError(msg)
               if (!msg) {
                 ref.current?.close()
-                if (!id) node.reset()
-                toast.success(remove ? 'Rimosso' : 'Salvato')
+                toast.success(onPreview ? 'Aggiornato in anteprima' : remove ? 'Rimosso' : 'Salvato')
               }
             } catch {
               setError('Connessione interrotta. Verifica prima di riprovare.')

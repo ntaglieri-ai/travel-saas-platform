@@ -692,3 +692,268 @@
     }
   }
 }
+
+.vd-desk {
+  --primary-hover: color-mix(in srgb, var(--primary) 88%, black);
+  --desk-action: color-mix(in srgb, var(--brand-accent) 85%, #071d30);
+  --bg-sidebar: color-mix(in srgb, var(--brand-primary) 65%, #05172a);
+  font-family: var(--font-geist), system-ui, sans-serif;
+  background: #f5f8fa;
+  > header {
+    min-height: 72px;
+  }
+  .matis-mark {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 140px;
+    height: 56px;
+    overflow: hidden;
+    color: #c92c25;
+    font:
+      900 18px/1 'Arial Narrow',
+      sans-serif;
+    letter-spacing: -0.7px;
+    img {
+      position: absolute;
+      max-width: none;
+      width: 273px;
+      height: auto;
+      left: -120px;
+      top: -2px;
+    }
+  }
+  .sidebar nav a[aria-current] {
+    background: #ffffff19;
+    box-shadow: inset 3px 0 var(--brand-accent);
+  }
+  .sidebar nav a {
+    padding: 13px 15px;
+    font-size: 13px;
+  }
+  .sidebar .nav-label {
+    color: #a7bfd1;
+    letter-spacing: 0.13em;
+    margin: 10px 0 15px;
+  }
+  .btn-primary,
+  .vd-main .catalog-heading button {
+    background: var(--desk-action);
+    color: white;
+  }
+  .btn-primary:hover,
+  .vd-main .catalog-heading button:hover {
+    filter: brightness(0.91);
+  }
+  .home-main {
+    max-width: 1450px;
+    margin: auto;
+    min-height: min(100%, 850px);
+  }
+  .home-welcome h1,
+  .catalog-heading h1 {
+    font-weight: 730;
+    font-size: clamp(23px, 2.1vw, 34px);
+    line-height: 1.2;
+    letter-spacing: -0.04em;
+    color: #10273d;
+  }
+  .home-grid {
+    gap: 18px;
+  }
+  .hero-tile {
+    border: none;
+    min-width: 0;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px #11264212;
+  }
+  .hero-tile .hero-tile-overlay,
+  .hero-tile:last-child .hero-tile-overlay {
+    background: linear-gradient(180deg, #071d300d 5%, #061a3059 40%, #03192ff5 100%);
+  }
+  .hero-tile .tile-badge {
+    font-size: 10px;
+    background: #051e34a8;
+    letter-spacing: 0.09em;
+    padding: 6px 10px;
+  }
+  .hero-tile h2 {
+    font-size: clamp(21px, 1.9vw, 31px);
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+  }
+  .hero-tile p {
+    font-size: 14px;
+    max-width: 42ch;
+  }
+  .example-note {
+    font-size: 12px;
+    color: #395b71;
+    margin-bottom: 18px;
+    border-left: 3px solid #65bfdc;
+    padding-left: 10px;
+  }
+  .example-note + .home-main {
+    min-height: min(calc(100% - 38px), 850px);
+  }
+  .catalog-heading,
+  .catalog-count {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .catalog-tools {
+    display: grid;
+    gap: 15px;
+    margin-top: 20px;
+  }
+  .catalog-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 10px;
+  }
+  .catalog-search label {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-width: 0;
+  }
+  .catalog-search input {
+    width: 100%;
+    min-width: 0;
+    outline: none;
+  }
+  .catalog-search label,
+  .catalog-search select,
+  .quote-fields :is(input, select) {
+    background: white;
+    border: 1px solid #d5dfe6;
+    border-radius: 9px;
+    min-height: 42px;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: #10273d;
+  }
+  .catalog-search label:focus-within {
+    outline: 2px solid #1176a7;
+  }
+  .cat-pill:hover:not(.active) {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  .catalog-count {
+    margin: 20px 0 12px;
+    color: #526476;
+  }
+  .catalog-count button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .catalog-empty {
+    padding: 50px 20px;
+    background: white;
+    border: 1px dashed #bbcad6;
+    border-radius: 14px;
+    text-align: center;
+  }
+  .catalog-empty h2 {
+    font-size: 18px;
+    font-weight: 650;
+    margin-bottom: 8px;
+  }
+  .promo-card {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .promo-banner {
+    height: 155px;
+    background: linear-gradient(120deg, #0d4969, #1582a1);
+  }
+  .promo-banner:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(#00162988, transparent, #001629aa);
+    z-index: -1;
+  }
+  .promo-banner strong {
+    font-size: 17px;
+  }
+  .offer-status {
+    border-radius: 5px;
+    padding: 4px 7px;
+    background: white;
+    color: #1e3550;
+    align-self: start;
+    text-transform: none;
+  }
+  .offer-status[data-status='Pubblicata'] {
+    background: #d6faea;
+    color: #075b40;
+  }
+  .offer-status[data-status='Scaduta'],
+  .offer-status[data-status='Esaurita'] {
+    background: #ffe5df;
+    color: #932d1e;
+  }
+  .promo-desc {
+    font-size: 13px;
+    color: #536478;
+  }
+  .promo-footer > a,
+  .promo-footer > button.underline {
+    width: 100%;
+    padding: 8px 0;
+    text-align: left;
+    font-weight: 650;
+    color: var(--primary);
+  }
+  .quote-fields label {
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .quote-fields :is(input, select) {
+    display: block;
+    width: 100%;
+    margin-top: 5px;
+    font-weight: 400;
+  }
+  .quote-summary {
+    background: #e8f5fb;
+    border-radius: 8px;
+    padding: 12px;
+    color: #0a3854;
+  }
+  .vd-main dialog {
+    max-height: 90dvh;
+    overflow: auto;
+  }
+  @media (max-width: 700px) {
+    .catalog-search {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .catalog-search label {
+      grid-column: 1/-1;
+    }
+    .catalog-search select {
+      min-width: 0;
+      font-size: 12px;
+    }
+    .category-pills {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 5px;
+    }
+    .cat-pill {
+      flex-shrink: 0;
+    }
+    .hero-tile p {
+      font-size: 13px;
+    }
+  }
+}
