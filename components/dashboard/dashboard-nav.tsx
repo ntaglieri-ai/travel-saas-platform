@@ -6,11 +6,11 @@ import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 
 const LINKS = [
-  { href: '/dashboard', label: 'Home Desk', icon: House },
-  { href: '/dashboard/catalogo', label: 'Catalogo Promozioni', icon: Tags },
-  { href: '/dashboard/clienti', label: 'CRM Clienti & Portali', icon: Users },
-  { href: '/dashboard/itinerari', label: 'Editor Itinerario', icon: Luggage },
-  { href: '/dashboard/branding', label: 'Impostazioni Agenzia', icon: Palette },
+  { href: '/dashboard', label: 'Home', icon: House },
+  { href: '/dashboard/catalogo', label: 'Offerte', icon: Tags },
+  { href: '/dashboard/clienti', label: 'Clienti e proposte', icon: Users },
+  { href: '/dashboard/itinerari', label: 'Viaggi digitali', icon: Luggage },
+  { href: '/dashboard/branding', label: 'Impostazioni', icon: Palette },
 ]
 
 export function DashboardNav({ className, previewPage }: { className?: string; previewPage?: string }) {

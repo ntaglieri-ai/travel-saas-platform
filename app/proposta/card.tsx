@@ -21,7 +21,17 @@ export type Proposal = {
   people: number
   expires: string
 }
-export function ProposalCard({ data: p, preview = false }: { data: Proposal; preview?: boolean }) {
+export function ProposalCard({
+  data: p,
+  preview = false,
+  mode = 1,
+  departure = '',
+}: {
+  data: Proposal
+  preview?: boolean
+  mode?: number
+  departure?: string
+}) {
   const b = p.brand
   const color = normalizeHex(b.color) || '#103750'
   const photo = secureUrl(p.photo),
@@ -45,7 +55,9 @@ export function ProposalCard({ data: p, preview = false }: { data: Proposal; pre
         ) : (
           <strong style={{ color }}>{b.name}</strong>
         )}
-        <span className="text-xs text-slate-500">Proposta di viaggio</span>
+        <span className="text-xs text-slate-500">
+          {['Offerta', 'Proposta di viaggio', 'Viaggio digitale'][mode]}
+        </span>
       </div>
       <div
         className="relative flex min-h-60 items-end overflow-hidden p-6 text-white"
@@ -75,7 +87,7 @@ export function ProposalCard({ data: p, preview = false }: { data: Proposal; pre
           </span>
           <span className="flex items-center gap-2">
             <CalendarDays size={16} />
-            Valida fino al {itDate(p.expires)}
+            {mode === 2 ? 'Data' : 'Valida fino al'} {itDate(mode === 2 ? departure : p.expires)}
           </span>
         </div>
         <section>
@@ -102,10 +114,12 @@ export function ProposalCard({ data: p, preview = false }: { data: Proposal; pre
             </section>
           ) : null,
         )}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-5">
-          <span>Totale del viaggio</span>
-          <strong className="text-2xl">{euros(p.amount)}</strong>
-        </div>
+        {mode !== 2 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-5">
+            <span>{mode === 0 ? 'Quota a persona' : 'Totale del viaggio'}</span>
+            <strong className="text-2xl">{euros(p.amount)}</strong>
+          </div>
+        )}
         {contact && (
           <a
             aria-disabled={preview}
@@ -117,7 +131,7 @@ export function ProposalCard({ data: p, preview = false }: { data: Proposal; pre
             Contatta {b.name}
           </a>
         )}
-        <small className="text-slate-500">Disponibilità da confermare con {b.name}.</small>
+        {mode !== 2 && <small className="text-slate-500">Disponibilità da confermare con {b.name}.</small>}
       </div>
     </article>
   )

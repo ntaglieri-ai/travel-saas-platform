@@ -15,11 +15,11 @@ export function DeskHeader({ admin }: { admin: boolean }) {
     (
       {
         catalogo: 'Offerte e pacchetti',
-        clienti: 'CRM Clienti, Viaggi & Portali Operativi',
+        clienti: 'Clienti e proposte',
         itinerari: 'Editor Itinerario',
         branding: 'Impostazioni Agenzia, Brand & Canali',
       } as Record<string, string>
-    )[section] || 'Home Operativa Agenzia'
+    )[section] || 'Area di lavoro'
   return (
     <header>
       <div className="brand-area">

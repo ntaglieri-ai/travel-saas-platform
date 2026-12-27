@@ -71,7 +71,7 @@ export default async function Preview({ searchParams }: { searchParams: Promise<
           <Link href="/anteprima/matis">
             <MatisMark />
           </Link>
-          <span className="page-indicator">Gestionale agenzia · Avezzano</span>
+          <span className="page-indicator">Area di lavoro · Avezzano</span>
         </div>
         <div className="header-actions">
           {catalog && (
@@ -80,7 +80,7 @@ export default async function Preview({ searchParams }: { searchParams: Promise<
             </Link>
           )}
           <Link className="btn-primary" href="/dashboard">
-            Accedi al gestionale
+            Accedi
           </Link>
         </div>
       </header>
@@ -95,7 +95,7 @@ export default async function Preview({ searchParams }: { searchParams: Promise<
           <p className="example-note">
             {catalog
               ? 'Scegli “Simula preventivo” per personalizzare la proposta e vedere l’anteprima cliente. Nessun invio.'
-              : 'Anteprima di Home e Catalogo. Gli altri moduli richiedono l’accesso.'}
+              : 'Demo Matis Travel · Le bozze restano in questa pagina fino alla ricarica. Nessun invio.'}
           </p>
           {catalog ? (
             <CatalogDesk
@@ -109,7 +109,7 @@ export default async function Preview({ searchParams }: { searchParams: Promise<
               shares={[]}
             />
           ) : (
-            <DeskHome preview name={matis.name} count={null} />
+            <DeskHome brand={{...matis,color:matis.primaryColor}} offers={examples} />
           )}
         </main>
       </div>
