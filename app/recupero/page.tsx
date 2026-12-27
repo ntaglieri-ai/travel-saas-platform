@@ -3,10 +3,12 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { recoveryPath } from '@/lib/recovery'
+import { usePathname } from 'next/navigation'
+import { recoveryPath, matisRecoveryPath } from '@/lib/recovery'
 import { recoveryClient } from './client'
 
 export default function RequestRecovery() {
+  const destination = usePathname() === '/matis/recupero' ? matisRecoveryPath : recoveryPath
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState('')
   const [error, setError] = useState('')
@@ -20,7 +22,7 @@ export default function RequestRecovery() {
     setError('')
     try {
       const { error } = await recoveryClient().resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + recoveryPath,
+        redirectTo: window.location.origin + destination,
       })
       if (error?.status === 429) return setError('Troppi tentativi. Attendi qualche minuto prima di riprovare.')
       if (error) throw error

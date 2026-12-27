@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,6 +9,7 @@ import { parseRecovery, passwordError } from '@/lib/recovery'
 import { recoveryClient } from '../client'
 
 export default function NewPassword() {
+  const matis = usePathname().startsWith('/matis/')
   const auth = useRef<ReturnType<typeof recoveryClient> | null>(null)
   const started = useRef(false)
   const [status, setStatus] = useState<'checking' | 'invalid' | 'ready' | 'saved'>('checking')
@@ -76,7 +78,7 @@ export default function NewPassword() {
       <>
         <h1 className="font-serif text-5xl">Link non valido o scaduto</h1>
         <p>Apri il link più recente ricevuto via email oppure richiedine uno nuovo.</p>
-        <Link className="underline" href="/recupero">
+        <Link className="underline" href={matis ? '/matis/recupero' : '/recupero'}>
           Richiedi un nuovo link
         </Link>
       </>
@@ -85,9 +87,9 @@ export default function NewPassword() {
     return (
       <>
         <h1 className="font-serif text-5xl">Password aggiornata</h1>
-        <p role="status">Ora puoi accedere al gestionale con la nuova password.</p>
-        <a className="rounded-full bg-primary p-3 text-center text-primary-foreground" href="/login">
-          Accedi al gestionale
+        <p role="status">Ora puoi accedere con la nuova password.</p>
+        <a className="rounded-full bg-primary p-3 text-center text-primary-foreground" href={matis ? '/matis' : '/login'}>
+          Accedi
         </a>
       </>
     )

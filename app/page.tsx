@@ -1,3 +1,4 @@
+import { RecoveryLanding } from '@/components/recovery-landing'
 import { BellRing, Map, Smartphone } from 'lucide-react'
 import { BrandLogo } from '@/components/brand-logo'
 import { OpenTripForm } from '@/components/portal/open-trip-form'
@@ -20,6 +21,7 @@ export default async function PortalPage() {
   const specific = (await headers()).get('x-vd-shell') === agency.id
 
   return (
+    <RecoveryLanding>
     <div className="flex min-h-dvh flex-col">
       <header className="relative isolate overflow-hidden bg-primary text-primary-foreground">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -88,5 +90,6 @@ export default async function PortalPage() {
         © {agency.name} · Foto di copertina: {DEFAULT_TRIP_COVER.credit}
       </footer>
     </div>
+    </RecoveryLanding>
   )
 }
