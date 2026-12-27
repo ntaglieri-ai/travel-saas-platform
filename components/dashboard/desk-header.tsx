@@ -3,6 +3,7 @@ import { isMatis } from '@/lib/matis'
 import { MatisMark } from './matis-mark'
 import { useAgency } from '@/components/agency-provider'
 import { BrandLogo } from '@/components/brand-logo'
+import { CalendarDays } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 export function DeskHeader({ admin }: { admin: boolean }) {
@@ -34,7 +35,18 @@ export function DeskHeader({ admin }: { admin: boolean }) {
           )}
         </Link>
         <span className="divider">|</span>
-        <span className="page-indicator">{title}</span>
+        <span className="page-indicator">
+          {home ? (
+            <>
+              <CalendarDays size={16} />
+              {new Intl.DateTimeFormat('it-IT', { dateStyle: 'full', timeZone: 'Europe/Rome' }).format(
+                new Date(),
+              )}
+            </>
+          ) : (
+            title
+          )}
+        </span>
       </div>
       <div className="header-actions">
         {!home && (
@@ -49,7 +61,7 @@ export function DeskHeader({ admin }: { admin: boolean }) {
         )}
         {home && (
           <Link className="btn-primary" href="/dashboard/itinerari?nuovo=1">
-            + Nuovo Itinerario
+            + Nuovo itinerario
           </Link>
         )}
         {section === 'clienti' && (
@@ -64,7 +76,7 @@ export function DeskHeader({ admin }: { admin: boolean }) {
             </a>
           ) : (
             <button className="btn-primary" onClick={() => document.getElementById('create-trip')?.click()}>
-              + Nuovo Itinerario
+              + Nuovo itinerario
             </button>
           ))}
         {section === 'branding' && admin && (

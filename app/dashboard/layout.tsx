@@ -1,6 +1,7 @@
 import './desk.css'
+import './studio.css'
 import { DeskHeader } from '@/components/dashboard/desk-header'
-import { ShieldX } from 'lucide-react'
+import { ShieldX, LogOut, ExternalLink } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -44,13 +45,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <p className="nav-label">Menu Principale</p>
               <DashboardNav />
             </div>
-            <div className="flex items-center px-4 py-2 gap-3 lg:mt-auto lg:flex-wrap whitespace-nowrap">
+            <div className="desk-session flex items-center px-4 py-2 gap-3 lg:mt-auto lg:flex-wrap whitespace-nowrap">
               <a href={'/?agenzia=' + agency.id} className="text-xs">
-                Portale ↗
+                <ExternalLink size={16} /> Portale
               </a>
               <form action={signOut}>
                 <button title={email} className="text-xs">
-                  Esci
+                  <LogOut size={16} /> Esci
                 </button>
               </form>
             </div>
@@ -70,7 +71,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <div className="min-w-0">
                 <strong className="block truncate text-white">{agency.name}</strong>
                 <span className="text-[11px] text-slate-400">
-                  {agency.profile?.address?.split(',').pop()?.trim()} · Area di lavoro
+                  {agency.profile?.address?.split(',').pop()?.trim() || 'Area di lavoro'}
                 </span>
               </div>
             </Link>

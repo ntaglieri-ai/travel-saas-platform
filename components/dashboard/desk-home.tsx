@@ -211,25 +211,6 @@ export function DeskHome({ agency, brand, offers, requests = [], trips = [], una
           ingest(e.dataTransfer.files[0])
         }}
       >
-        <svg className="route" viewBox="0 0 360 200" aria-hidden="true">
-          <g fill="none" stroke="#91b5cd" opacity=".44">
-            <circle cx="274" cy="114" r="127" />
-            <circle cx="274" cy="114" r="110" />
-            <circle cx="274" cy="114" r="93" />
-            <path d="M66 178Q160 100 380 147M189 230Q312 77 236 -20" />
-          </g>
-          <path
-            d="M8 135C52 199 184 169 143 114S62 163 176 129L279 57"
-            fill="none"
-            stroke="#4684a8"
-            strokeDasharray="5 6"
-            strokeWidth="2"
-          />
-          <circle cx="8" cy="135" r="5" fill="#d2333e" />
-          <path d="m222 57 107-32-53 93-10-47z" fill="#d83242" />
-          <path d="m266 71 63-46-76 41-4 30z" fill="#a71f36" />
-          <path d="m249 96 17-25 3 13z" fill="#f9837d" />
-        </svg>
         <h2>Caricamento file</h2>
         <p>Trascina qui un programma, un preventivo o una conferma di viaggio.</p>
         <div className="tools">
@@ -270,10 +251,13 @@ export function DeskHome({ agency, brand, offers, requests = [], trips = [], una
             <ArrowUpRight />
           </Link>
           <div className="desk-options">
-            {choices.map(({ icon: Icon, title }, i) => (
+            {choices.map(({ icon: Icon, title, text }, i) => (
               <button type="button" key={title} onClick={() => open({ ...empty, mode: i })}>
                 <Icon />
-                {title}
+                <span>
+                  {title}
+                  <small>{text}</small>
+                </span>
                 <Plus />
               </button>
             ))}
@@ -291,12 +275,26 @@ export function DeskHome({ agency, brand, offers, requests = [], trips = [], una
             <h2>CRM clienti</h2>
             <ArrowUpRight />
           </Link>
+          <label className="crm-caption" htmlFor="find-client">
+            Cerca cliente
+          </label>
           <form action="/dashboard/clienti" className="home-search">
-            <input type="search" name="q" placeholder="Nome, email o telefono" aria-label="Cerca cliente" />
+            <input
+              id="find-client"
+              type="search"
+              name="q"
+              placeholder="Nome, email o telefono"
+              aria-label="Cerca cliente"
+            />
             <button className="solid" aria-label="Cerca nel CRM">
               <Search />
             </button>
           </form>
+          <nav className="crm-shortcuts" aria-label="Pratiche per stato">
+            <Link href="/dashboard/clienti?stato=Richiesta">Richieste</Link>
+            <Link href="/dashboard/clienti?stato=Preventivo">Preventivi</Link>
+            <Link href="/dashboard/clienti?stato=Confermata">Confermate</Link>
+          </nav>
           <div className="desk-jumps">
             <ClientForm agency={agency} />
             <Link href="/dashboard/clienti">Apri CRM →</Link>
