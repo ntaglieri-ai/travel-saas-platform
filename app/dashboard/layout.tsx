@@ -1,3 +1,4 @@
+import { isMatis } from '@/lib/matis'
 import './desk.css'
 import { DeskInstall } from '@/components/dashboard/desk-install'
 import { DeskHeader } from '@/components/dashboard/desk-header'
@@ -57,6 +58,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const staff = await staffContext()
   if (!staff) return <NotAMember email={email} />
   const { agency } = staff
+  const matis = isMatis(agency.name)
 
   return (
     <AgencyProvider key={agency.id} initialAgency={agency}>
@@ -75,14 +77,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <DashboardNav />
             </div>
             <div className="flex items-center px-4 py-2 gap-3 lg:mt-auto lg:flex-wrap whitespace-nowrap">
-              {session.platform ? (
-                <form action={leaveAgency}>
-                  <button className="text-xs text-slate-300">← Agenzie</button>
-                </form>
-              ) : (
-                session.choices.length > 1 && picker
-              )}
-              <DeskInstall />
+              {!matis &&
+                (session.platform ? (
+                  <form action={leaveAgency}>
+                    <button className="text-xs text-slate-300">← Agenzie</button>
+                  </form>
+                ) : (
+                  session.choices.length > 1 && picker
+                ))}
+              {!matis && <DeskInstall />}
               <a href={'/?agenzia=' + agency.id} className="text-xs">
                 Portale ↗
               </a>
@@ -92,7 +95,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
                 </button>
               </form>
             </div>
-            <Link href="/dashboard/branding" className="sidebar-footer">
+            <Link href={matis ? '/dashboard' : '/dashboard/branding'} className="sidebar-footer">
               <span className="avatar">
                 {agency.logoUrl ? (
                   <BrandLogo logoUrl={agency.logoUrl} name={agency.name} />
@@ -108,7 +111,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <div className="min-w-0">
                 <strong className="block truncate text-white">{agency.name}</strong>
                 <span className="text-[11px] text-slate-400">
-                  {agency.profile?.address?.split(',').pop()?.trim()} · Desk Operativo
+                  {agency.profile?.address?.split(',').pop()?.trim()} · Area di lavoro
                 </span>
               </div>
             </Link>

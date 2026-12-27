@@ -42,7 +42,7 @@ export function DeskHeader({ admin }: { admin: boolean }) {
             ← Home
           </Link>
         )}
-        {home && admin && (
+        {home && admin && !isMatis(agency.name) && (
           <Link className="action-link" href="/dashboard/branding">
             Configura agenzia
           </Link>

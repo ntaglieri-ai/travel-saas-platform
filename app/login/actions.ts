@@ -1,6 +1,7 @@
 'use server'
 
 import { staffContext, STAFF_COOKIE } from '@/lib/staff'
+import { isMatis } from '@/lib/matis'
 import { portalPath } from '@/lib/identity'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -43,6 +44,24 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
 
   const { error } = await supabase.auth.signInWithPassword({ email: input.email, password: input.password })
   if (error) return { error: translate(error.message), email: input.email }
+  if (input.next === '/matis') {
+    // Resolve only within the authenticated user's memberships. Never use a previous agency cookie.
+    const { data, error: lookupError } = await supabase.rpc('vd_my_agencies')
+    const matches = lookupError ? [] : (data ?? []).filter((row: { name: string }) => isMatis(row.name))
+    const jar = await cookies()
+    jar.delete(STAFF_COOKIE)
+    if (matches.length !== 1) {
+      await supabase.auth.signOut({ scope: 'local' })
+      return { error: 'Accesso a Matis Travel non disponibile per questo account.', email: input.email }
+    }
+    jar.set(STAFF_COOKIE, matches[0].agency_id, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+    })
+    redirect('/dashboard')
+  }
   redirect(input.next)
 }
 
@@ -75,8 +94,8 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
 
 export async function signOut() {
   const supabase = await createSessionClient()
-  const id = (await staffContext())?.agency.id
+  const agency = (await staffContext())?.agency
   await supabase?.auth.signOut()
   ;(await cookies()).delete(STAFF_COOKIE)
-  redirect(portalPath('/login', id))
+  redirect(agency && isMatis(agency.name) ? '/matis' : portalPath('/login', agency?.id))
 }

@@ -1,3 +1,4 @@
+import { isMatis } from '@/lib/matis'
 import { ProposalEditor } from '@/components/dashboard/proposal-editor'
 import { QuoteFields } from '@/components/dashboard/quote-fields'
 import { portalFields, secureUrl, expiry, itDate } from '@/lib/desk'
@@ -129,26 +130,31 @@ export default async function CRM({
   return (
     <div className="grid gap-5">
       <div>
-        <h2 className="mb-3 text-base font-bold">Portali operativi</h2>
-        <div className="portals-grid">
-          {Object.entries(portalFields).map(([k, label]) => {
-            const url = secureUrl(s.agency.portals?.[k])
-            return url ? (
-              <a className="portal-card" href={url} target="_blank" rel="noreferrer" key={k}>
-                {label} ↗
-              </a>
-            ) : s.admin ? (
-              <Link key={k} className="portal-card" href="/dashboard/branding#fornitori">
-                {label}
-                <small>Configura</small>
-              </Link>
-            ) : (
-              <span className="portal-card" key={k}>
-                {label} · Non configurato
-              </span>
-            )
-          })}
-        </div>
+        {(!isMatis(s.agency.name) ||
+          Object.keys(portalFields).some((k) => secureUrl(s.agency.portals?.[k]))) && (
+          <>
+            <h2 className="mb-3 text-base font-bold">Portali operativi</h2>
+            <div className="portals-grid">
+              {Object.entries(portalFields).map(([k, label]) => {
+                const url = secureUrl(s.agency.portals?.[k])
+                return url ? (
+                  <a className="portal-card" href={url} target="_blank" rel="noreferrer" key={k}>
+                    {label} ↗
+                  </a>
+                ) : isMatis(s.agency.name) ? null : s.admin ? (
+                  <Link key={k} className="portal-card" href="/dashboard/branding#fornitori">
+                    {label}
+                    <small>Configura</small>
+                  </Link>
+                ) : (
+                  <span className="portal-card" key={k}>
+                    {label} · Non configurato
+                  </span>
+                )
+              })}
+            </div>
+          </>
+        )}
         {picked && (
           <p className="mb-4 rounded-lg bg-sky-50 p-3">
             Offerta selezionata · <b>{picked.title}</b> — Scegli “Nuova richiesta” per il cliente.{' '}

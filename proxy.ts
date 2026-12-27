@@ -27,9 +27,15 @@ export async function proxy(request: NextRequest) {
     )
     return NextResponse.next({ request: { headers: h } })
   }
-  if (pathname === '/offline' || pathname === '/proposta') {
+  if (
+    pathname === '/offline' ||
+    pathname === '/proposta' ||
+    pathname === '/matis' ||
+    pathname.startsWith('/matis/')
+  ) {
     const headers = new Headers(request.headers)
     headers.set('x-vd-shell', 'neutral')
+    if (pathname.startsWith('/matis')) headers.set('x-vd-client', 'auth')
     if (pathname === '/proposta') headers.set('x-vd-client', 'proposal')
     return NextResponse.next({ request: { headers } })
   }
@@ -119,7 +125,8 @@ async function refreshStaffSession(request: NextRequest) {
   return response
 }
 
-const isStaffPath = (pathname: string) => pathname.startsWith('/dashboard') || pathname.startsWith('/settings')
+const isStaffPath = (pathname: string) =>
+  pathname.startsWith('/dashboard') || pathname.startsWith('/settings')
 
 export const config = {
   matcher: [
@@ -135,6 +142,7 @@ export const config = {
     '/dashboard/:path*',
     '/settings/:path*',
     '/login',
+    '/matis/:path*',
     '/auth/:path*',
   ],
 }

@@ -1,5 +1,7 @@
 'use client'
 
+import { useAgency } from '@/components/agency-provider'
+import { isMatis } from '@/lib/matis'
 import { House, Tags, Users, Luggage, Palette } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -15,10 +17,11 @@ const LINKS = [
 
 export function DashboardNav({ className, previewPage }: { className?: string; previewPage?: string }) {
   const pathname = usePathname()
+  const matis = isMatis(useAgency().name)
 
   return (
     <nav aria-label="Gestionale" className={cn('flex gap-1', className)}>
-      {LINKS.map(({ href, label, icon: Icon }) => {
+      {LINKS.filter((l) => !matis || l.href !== '/dashboard/branding').map(({ href, label, icon: Icon }) => {
         const active = previewPage
           ? href === previewPage
           : href === '/dashboard'

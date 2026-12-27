@@ -1,3 +1,4 @@
+import { isMatis } from '@/lib/matis'
 import type { Metadata } from 'next'
 import { getAgency } from '@/lib/agency-server'
 import { identityId } from '@/lib/identity'
@@ -16,6 +17,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams
   const id = identityId(params.agenzia)
   if (params.agenzia && (!id || (await getAgency()).id !== id)) notFound()
+  if (id && isMatis((await getAgency()).name)) redirect('/matis')
   const next = id ? '/dashboard/avvio/' + id : safeNextPath(params.next)
 
   const supabase = await createSessionClient()
