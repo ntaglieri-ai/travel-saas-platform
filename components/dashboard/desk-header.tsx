@@ -59,11 +59,6 @@ export function DeskHeader({ admin }: { admin: boolean }) {
             Configura agenzia
           </Link>
         )}
-        {home && (
-          <Link className="btn-primary" href="/dashboard/itinerari?nuovo=1">
-            + Nuovo itinerario
-          </Link>
-        )}
         {section === 'clienti' && (
           <Link className="btn-primary" href="/dashboard/catalogo">
             Scegli dal catalogo

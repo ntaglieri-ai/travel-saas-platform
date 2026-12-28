@@ -1,33 +1,29 @@
-import Link from 'next/link'
 import { DeskHome } from '@/components/dashboard/desk-home'
 import { staffContext } from '@/lib/staff'
-import type { Offer } from '@/lib/catalog'
 export default async function Dashboard() {
   const staff = await staffContext()
   if (!staff) return null
   const { agency: a, db } = staff
-  const [offers, requests, trips, replies] = await Promise.all([
-    db.from('vd_offers').select('*').eq('agency_id', a.id).order('departure').returns<Offer[]>(),
+  const [clients, requests, trips, replies, stops] = await Promise.all([
+    db.from('vd_clients').select('id,name').eq('agency_id', a.id),
     db
       .from('vd_requests')
-      .select('id,subject,people,amount,offer_id')
+      .select('id,subject,people,amount,client_id')
       .eq('agency_id', a.id)
       .eq('status', 'Preventivo')
       .order('created_at', { ascending: false }),
     db
       .from('trips')
-      .select('id,destination,client_name')
+      .select('id,destination,client_name,start:data->trip->>start')
       .eq('agency_id', a.id)
-      .order('created_at', { ascending: false }),
+      .order('created_at', { ascending: false }).limit(3),
     db.from('vd_pending_replies').select('request_id', { count: 'exact', head: true }).eq('agency_id', a.id),
+    db.from('vd_stops').select('trip_id,day').eq('agency_id', a.id).order('day'),
   ])
+  const names = new Map(clients.data?.map(c => [c.id, c.name]))
+  const dates = new Map<string,string>()
+  for (const stop of stops.data ?? []) if (!dates.has(stop.trip_id)) dates.set(stop.trip_id, stop.day)
   return (
-    <>
-    {!!replies.count && (
-      <Link href="/dashboard/clienti?risposte=1" className="block rounded-xl bg-sky-50 p-3 font-medium text-sky-900">
-        Risposte alle proposte da gestire · {replies.count} → Apri CRM
-      </Link>
-    )}
     <DeskHome
       key={a.id}
       agency={a.id}
@@ -39,11 +35,15 @@ export default async function Dashboard() {
         email: a.profile?.email,
         whatsapp: a.profile?.whatsapp,
       }}
-      offers={offers.data || []}
-      requests={requests.data || []}
-      trips={trips.data || []}
-      unavailable={!!(offers.error || requests.error || trips.error)}
+      replies={replies.count ?? 0}
+      requests={(requests.data ?? []).map(r => ({
+        ...r, client: names.get(r.client_id) ?? 'Cliente',
+      }))}
+      trips={(trips.data ?? []).map(t => ({
+        id: t.id, destination: t.destination, client_name: t.client_name,
+        date: dates.get(t.id) || (typeof t.start === 'string' ? t.start : ''),
+      }))}
+      unavailable={!!(clients.error || requests.error || trips.error || stops.error || replies.error)}
     />
-    </>
   )
 }
