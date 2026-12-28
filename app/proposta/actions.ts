@@ -6,6 +6,10 @@ import type { Proposal } from './card'
 export async function publish(agency: string, request: string, body: Proposal | null) {
   const s = await staffContext()
   if (!s || s.agency.id !== agency) return { error: true }
+  if (body?.confirmation) {
+    const { error } = await s.db.from('vd_pending_replies').select('request_id').eq('agency_id', agency).limit(1)
+    if (error) return { error: true }
+  }
   const { data, error } = await s.db.rpc('vd_publish_proposal', {
     p_agency: agency,
     p_request: request,

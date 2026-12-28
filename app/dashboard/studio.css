@@ -404,3 +404,36 @@
     padding: 20px 14px;
   }
 }
+
+.vd-desk .studio .travel-paths {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 335px), 1fr));
+  gap: var(--gap, 18px);
+  margin-top: 20px;
+  > :is(a, button) {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: white;
+    color: var(--ink);
+    text-align: left;
+    font-size: 16px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  > :is(a, button):hover { border-color: #8caac8; background: #f9fcff; }
+  > :is(a, button) svg:first-child {
+    width: 42px;
+    height: 42px;
+    padding: 10px;
+    border-radius: 12px;
+    color: #2459ac;
+    background: #eaf1ff;
+  }
+  > button svg:first-child { color: #136951; background: #e1f6ee; }
+  small { display: block; margin-top: 4px; font-size: 13px; }
+}

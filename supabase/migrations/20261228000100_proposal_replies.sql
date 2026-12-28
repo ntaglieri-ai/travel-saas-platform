@@ -22,6 +22,7 @@ begin
     or p_message is null or length(p_message)>1200
     or (p_decision='changes' and p_message !~ '[^[:space:]]') then return false; end if;
   select * into p from public.vd_proposals where token=p_token
+    and body->'confirmation' = 'true'::jsonb
     and expires >= (now() at time zone 'Europe/Rome')::date for update;
   if not found or not exists (select from public.vd_requests where id=p.request_id
     and agency_id=p.agency_id and status='Preventivo') then return false; end if;
@@ -65,3 +66,36 @@ create view public.vd_pending_replies with (security_invoker=true) as
  join public.vd_proposals p using(token,agency_id,request_id);
 revoke all on public.vd_pending_replies from public,anon;
 grant select on public.vd_pending_replies to authenticated;
+
+-- Only an explicit operator choice enables replies. Existing links remain read-only.
+create or replace function public.vd_publish_proposal(p_agency uuid,p_request uuid,p_body jsonb)
+returns uuid language plpgsql security definer set search_path='' as $$
+declare
+  r public.vd_requests;
+  deadline date;
+  result uuid;
+begin
+  if vd_private.role_for(p_agency) is null then raise insufficient_privilege; end if;
+  select * into strict r from public.vd_requests where agency_id=p_agency and id=p_request for update;
+  if p_body is null then
+    delete from public.vd_proposals where request_id=r.id and agency_id=p_agency;
+    return null;
+  end if;
+  deadline := (p_body->>'expires')::date;
+  if r.status <> 'Preventivo' or r.amount is null or deadline is null
+    or deadline < (now() at time zone 'Europe/Rome')::date
+    or deadline > (now() at time zone 'Europe/Rome')::date + 365
+    or (p_body->>'people')::int is distinct from r.people
+    or (p_body->>'amount')::numeric is distinct from r.amount
+    or nullif(trim(p_body->>'title'),'') is null or nullif(trim(p_body->>'program'),'') is null
+    or length(p_body::text)>24000 then raise exception 'Preventivo non valido'; end if;
+  insert into public.vd_proposals(request_id,agency_id,expires,body)
+  values(r.id,p_agency,deadline,jsonb_build_object(
+    'confirmation',coalesce(p_body->'confirmation' = 'true'::jsonb,false),
+    'title',p_body->>'title','program',p_body->>'program','included',p_body->>'included',
+    'excluded',p_body->>'excluded','photo',p_body->>'photo','expires',deadline,
+    'amount',r.amount,'people',r.people))
+  on conflict(request_id) do update set token=excluded.token,expires=excluded.expires,body=excluded.body
+  returning token into result;
+  return result;
+end $$;

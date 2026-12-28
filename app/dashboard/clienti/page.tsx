@@ -23,7 +23,7 @@ type RequestRow = {
 export default async function CRM({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; offerta?: string; stato?: string; risposte?: string }>
+  searchParams: Promise<{ q?: string; offerta?: string; stato?: string; risposte?: string; conferma?: string }>
 }) {
   const s = await staffContext()
   if (!s) return null
@@ -49,6 +49,7 @@ export default async function CRM({
   const params = await searchParams
   const q = String(params.q ?? '').trim()
   const stage = stages.includes(params.stato ?? '') ? String(params.stato) : ''
+  const digital = params.conferma === '1' && stage === 'Preventivo'
   const selectedOffer = params.offerta
   const picked = offers.data.find((o) => o.id === selectedOffer)
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date())
@@ -104,9 +105,15 @@ export default async function CRM({
   return (
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold tracking-tight">CRM clienti</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{digital ? 'Richiedi conferma digitale' : 'CRM clienti'}</h1>
         <ClientForm agency={agency} />
       </div>
+      {digital && (
+        <p className="rounded-xl bg-sky-50 p-4 text-sky-950">
+          Scegli un preventivo e verifica programma, servizi e totale prima di condividere il link.{' '}
+          <Link className="underline" href="/dashboard/clienti">Apri il CRM per creare una pratica</Link>
+        </p>
+      )}
       {replies.error ? <p role="alert">Risposte digitali non disponibili.</p> : (pending.size > 0 || onlyReplies) && (
         <Link className="rounded-xl bg-sky-50 p-3 text-sky-900" href={onlyReplies ? '/dashboard/clienti' : '/dashboard/clienti?risposte=1'}>
           {onlyReplies ? 'Mostra tutti i clienti' : 'Risposte da gestire · ' + pending.size}
@@ -122,6 +129,7 @@ export default async function CRM({
           </p>
         )}
         <form className="crm-filter" key={JSON.stringify([q, stage])}>
+          {digital && <input type="hidden" name="conferma" value="1" />}
           {onlyReplies && <input type="hidden" name="risposte" value="1" />}
           {picked && <input name="offerta" type="hidden" value={picked.id} />}
           <input
@@ -264,7 +272,8 @@ export default async function CRM({
                               <small>Link digitali non disponibili.</small>
                             ) : (
                               <ProposalEditor
-                                key={r.id}
+                                key={r.id + String(digital)}
+                                digital={digital}
                                 request={{ id: r.id, people: r.people, subject: r.subject, amount: r.amount }}
                                 agency={agency}
                                 phone={c.phone}

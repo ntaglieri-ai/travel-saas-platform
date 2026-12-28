@@ -15,6 +15,8 @@ import {
   X,
   Download,
 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { CreateTripDialog } from './create-trip-dialog'
 import { ClientForm } from './client-form'
 import Link from 'next/link'
 import { ProposalCard, type Brand } from '@/app/proposta/card'
@@ -25,8 +27,8 @@ import { secureUrl, itDate } from '@/lib/desk'
 
 const choices = [
   { title: 'Offerta pubblica', text: 'Una pagina per il sito e i social.', icon: Megaphone },
-  { title: 'Proposta personalizzata', text: 'Un preventivo da inviare con un link.', icon: Send },
-  { title: 'Viaggio digitale', text: 'Il programma sul telefono del cliente.', icon: Smartphone },
+  { title: 'Proposta personalizzata', text: 'Condividi un preventivo in sola lettura.', icon: Send },
+  { title: 'Aggiungi tappa', text: 'Aggiorna un viaggio già creato.', icon: Smartphone },
 ]
 type Props = {
   agency: string
@@ -63,6 +65,8 @@ function fromOffer(o: Offer, mode: number): Draft {
   }
 }
 export function DeskHome({ agency, brand, offers, requests = [], trips = [], unavailable }: Props) {
+  const router = useRouter()
+  const [externalOpen, setExternalOpen] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null),
     file = useRef<HTMLInputElement>(null),
     program = useRef<HTMLTextAreaElement>(null)
@@ -198,6 +202,26 @@ export function DeskHome({ agency, brand, offers, requests = [], trips = [], una
   return (
     <div className="studio">
       <h1>Area di lavoro</h1>
+      <nav className="travel-paths" aria-label="Conferma del viaggio">
+        <Link href="/dashboard/clienti?stato=Preventivo&conferma=1">
+          <Send aria-hidden />
+          <span>Richiedi conferma digitale
+            <small>Condividi programma e costi per ricevere l’accettazione o le modifiche del cliente.</small>
+          </span>
+          <ChevronRight aria-hidden />
+        </Link>
+        <button type="button" onClick={() => setExternalOpen(true)}>
+          <Smartphone aria-hidden />
+          <span>Già confermato nel gestionale
+            <small>Crea direttamente l’app di viaggio senza richiedere una risposta al cliente.</small>
+          </span>
+          <ChevronRight aria-hidden />
+        </button>
+      </nav>
+      <CreateTripDialog open={externalOpen} onOpenChange={setExternalOpen} onCreated={(trip) => {
+        setExternalOpen(false)
+        router.push('/dashboard/itinerari/' + trip.id)
+      }} />
       <section
         className={'landing ' + (over ? 'drag' : '')}
         onDragOver={(e) => {
@@ -481,7 +505,7 @@ export function DeskHome({ agency, brand, offers, requests = [], trips = [], una
                 </button>
                 {mode < 2 && (
                   <button type="button" className="paper" onClick={() => convert(mode + 1)}>
-                    {mode === 0 ? 'Trasforma in proposta' : 'Crea viaggio digitale'} →
+                    {mode === 0 ? 'Trasforma in proposta' : 'Aggiungi a un viaggio'} →
                   </button>
                 )}
               </div>
@@ -542,7 +566,7 @@ export function DeskHome({ agency, brand, offers, requests = [], trips = [], una
               {mode !== 0 && (
                 <small>
                   {mode === 1
-                    ? 'Il nuovo link sostituisce quello precedente. Chiunque lo riceva può leggere la proposta.'
+                    ? 'Link in sola lettura. Sostituisce anche eventuali richieste di conferma precedenti.'
                     : 'Il titolo e il programma saranno subito visibili come tappa nel viaggio selezionato.'}
                 </small>
               )}
@@ -555,7 +579,7 @@ export function DeskHome({ agency, brand, offers, requests = [], trips = [], una
                       (mode === 0 ||
                         window.confirm(
                           mode === 1
-                            ? 'Creare il link e sostituire quello eventualmente esistente?'
+                            ? 'Creare un link in sola lettura e disattivare il link precedente, anche se richiedeva una conferma?'
                             : 'Pubblicare la tappa nel viaggio selezionato?',
                         ))
                     )

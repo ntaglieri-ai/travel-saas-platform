@@ -34,7 +34,7 @@ export function Viewer() {
   return data ? (
     <>
       <ProposalCard data={data} />
-      {data.reply !== undefined && <Reply key={data.token} token={data.token} initial={data.reply} />}
+      {data.confirmation && data.reply !== undefined && <Reply key={data.token} token={data.token} initial={data.reply} />}
     </>
   ) : (
     <p role="status" className="mx-auto max-w-md rounded-xl bg-white p-6">

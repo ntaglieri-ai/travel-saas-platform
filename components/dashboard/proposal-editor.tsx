@@ -8,6 +8,7 @@ import { quote, type Offer } from '@/lib/catalog'
 
 type Saved = { token: string; body: Omit<Proposal, 'brand'>; request_id: string }
 type Props = {
+  digital?: boolean
   brand: Brand
   today: string
   offer?: Partial<Offer>
@@ -16,7 +17,7 @@ type Props = {
   phone?: string
   request?: { id: string; people: number; amount: number; subject: string }
 }
-export function ProposalEditor({ brand, today, offer, saved, agency, phone, request }: Props) {
+export function ProposalEditor({ digital = false, brand, today, offer, saved, agency, phone, request }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const router = useRouter()
   const [origin, setOrigin] = useState('')
@@ -34,9 +35,10 @@ export function ProposalEditor({ brand, today, offer, saved, agency, phone, requ
     people: request?.people ?? 2,
     amount: request?.amount ?? Number(quote(offer?.price ?? 0, 2)),
     ...saved?.body,
+    confirmation: digital || saved?.body.confirmation === true,
     brand,
   })
-  const [snapshot, setSnapshot] = useState(saved?.body ? JSON.stringify(draft) : '')
+  const [snapshot, setSnapshot] = useState(saved?.body ? JSON.stringify({ ...draft, confirmation: saved.body.confirmation === true }) : '')
   const dirty = snapshot !== JSON.stringify(draft)
   const link = origin + '/proposta#' + token
   const wa = waLink(phone || '', 'Ecco la proposta di ' + brand.name + ' per il tuo viaggio: ' + link)
@@ -74,7 +76,7 @@ export function ProposalEditor({ brand, today, offer, saved, agency, phone, requ
           ref.current?.showModal()
         }}
       >
-        {request ? (token ? 'Gestisci proposta' : 'Prepara proposta') : 'Simula preventivo →'}
+        {digital ? 'Prepara conferma digitale' : request ? (token ? 'Gestisci proposta' : 'Prepara proposta') : 'Simula preventivo →'}
       </button>
       <dialog
         ref={ref}
@@ -102,6 +104,17 @@ export function ProposalEditor({ brand, today, offer, saved, agency, phone, requ
                 : 'Esempio temporaneo. Modifica i dettagli per vedere la proposta che riceverebbe il cliente.'}
             </p>
             <fieldset disabled={busy} className="grid min-w-0 gap-3">
+              {request && (
+                <label className="grid gap-1 text-sm font-medium">
+                  Risposta del cliente
+                  <select className="rounded-lg border bg-white p-2" value={draft.confirmation ? 'yes' : 'no'}
+                    onChange={e => setDraft({ ...draft, confirmation: e.target.value === 'yes' })}>
+                    <option value="no">Solo consultazione</option>
+                    <option value="yes">Accettazione o richiesta di modifiche</option>
+                  </select>
+                  {draft.confirmation && <small>Chiunque abbia il link potrà rispondere una volta.</small>}
+                </label>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <label>
                   Partecipanti
@@ -169,7 +182,7 @@ export function ProposalEditor({ brand, today, offer, saved, agency, phone, requ
                   </p>
                 )}
                 <button type="submit" className="btn-primary" disabled={busy}>
-                  {token ? 'Sostituisci link' : 'Crea link alla proposta'}
+                  {token ? 'Sostituisci link' : draft.confirmation ? 'Crea link di conferma' : 'Crea link alla proposta'}
                 </button>
                 {token && (
                   <>

@@ -11,6 +11,7 @@ export type Brand = {
   website?: string
 }
 export type Proposal = {
+  confirmation?: boolean
   brand: Brand
   title: string
   program: string

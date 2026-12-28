@@ -30,7 +30,7 @@ for (const x of [a, b]) {
 const publish = (
   x,
   request = x.r,
-  body = `jsonb_build_object('expires',current_date+3,'title','Roma','program','Visita','amount',990,'people',2,'notes','Segreto')`,
+  body = `jsonb_build_object('expires',current_date+3,'title','Roma','program','Visita','amount',990,'people',2,'notes','Segreto','confirmation',true)`,
 ) => value(`select vd_publish_proposal('${x.id}','${request}',${body})`)
 const read = (t) => value(`select vd_read_proposal('${t}')`)
 await login(a.user)
@@ -64,7 +64,14 @@ const reply = (t, decision, msg = '') =>
 const confirm = (t, dest = 'Roma') =>
   value(`select vd_confirm_proposal('${a.id}','${a.r}','${t}','${dest}','0123')`)
 await login(a.user)
+const plain = await publish(a, a.r, `jsonb_build_object('expires',current_date+3,'title','Roma','program','Visita','amount',990,'people',2)`)
+await db.exec('reset role; set role anon')
+assert.equal((await read(plain)).confirmation, false)
+assert.equal(await reply(plain, 'accepted'), false)
+assert.equal(await reply(plain, 'changes', 'Volo serale'), false)
+await login(a.user)
 const revision = await publish(a)
+assert.equal((await read(revision)).confirmation, true)
 await db.exec('reset role; set role anon')
 await assert.rejects(value('select * from vd_proposal_replies'))
 await assert.rejects(value('select * from vd_pending_replies'))
