@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { DeskHome } from '@/components/dashboard/desk-home'
 import { staffContext } from '@/lib/staff'
 import type { Offer } from '@/lib/catalog'
@@ -5,7 +6,7 @@ export default async function Dashboard() {
   const staff = await staffContext()
   if (!staff) return null
   const { agency: a, db } = staff
-  const [offers, requests, trips] = await Promise.all([
+  const [offers, requests, trips, replies] = await Promise.all([
     db.from('vd_offers').select('*').eq('agency_id', a.id).order('departure').returns<Offer[]>(),
     db
       .from('vd_requests')
@@ -18,8 +19,15 @@ export default async function Dashboard() {
       .select('id,destination,client_name')
       .eq('agency_id', a.id)
       .order('created_at', { ascending: false }),
+    db.from('vd_pending_replies').select('request_id', { count: 'exact', head: true }).eq('agency_id', a.id),
   ])
   return (
+    <>
+    {!!replies.count && (
+      <Link href="/dashboard/clienti?risposte=1" className="block rounded-xl bg-sky-50 p-3 font-medium text-sky-900">
+        Risposte alle proposte da gestire · {replies.count} → Apri CRM
+      </Link>
+    )}
     <DeskHome
       key={a.id}
       agency={a.id}
@@ -36,5 +44,6 @@ export default async function Dashboard() {
       trips={trips.data || []}
       unavailable={!!(offers.error || requests.error || trips.error)}
     />
+    </>
   )
 }

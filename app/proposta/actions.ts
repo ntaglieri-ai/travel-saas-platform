@@ -19,3 +19,14 @@ export async function readProposal(token: string): Promise<Proposal | null> {
   if (!response || response.error) throw new Error('Servizio non disponibile')
   return response.data
 }
+
+export async function replyProposal(token: string, decision: string, message: string) {
+  if (!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(token) ||
+      !['accepted', 'changes'].includes(decision) || typeof message !== 'string' ||
+      message.length > 1200 || (decision === 'changes' && !message.trim())) return false
+  const result = await getServerSupabase()?.rpc('vd_reply_proposal', {
+    p_token: token, p_decision: decision, p_message: message.trim(),
+  })
+  if (!result || result.error) throw new Error('Servizio non disponibile')
+  return result.data === true
+}

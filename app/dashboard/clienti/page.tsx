@@ -23,12 +23,12 @@ type RequestRow = {
 export default async function CRM({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; offerta?: string; stato?: string }>
+  searchParams: Promise<{ q?: string; offerta?: string; stato?: string; risposte?: string }>
 }) {
   const s = await staffContext()
   if (!s) return null
   const agency = s.agency.id
-  const [clients, requests, offers, trips, proposals] = await Promise.all([
+  const [clients, requests, offers, trips, proposals, replies] = await Promise.all([
     s.db.from('vd_clients').select('*').eq('agency_id', agency).order('name').returns<Client[]>(),
     s.db
       .from('vd_requests')
@@ -42,6 +42,8 @@ export default async function CRM({
       .eq('agency_id', agency),
     s.db.from('trips').select('id,destination,client_name,slug').eq('agency_id', agency),
     s.db.from('vd_proposals').select('request_id,token,body').eq('agency_id', agency),
+    s.db.from('vd_proposal_replies').select('request_id,token,decision,message,replied_at')
+      .eq('agency_id', agency).order('replied_at', { ascending: false }),
   ])
   if (!clients.data || !requests.data || !offers.data || !trips.data) return failure
   const params = await searchParams
@@ -94,14 +96,22 @@ export default async function CRM({
       </RecordForm>
     )
   }
-  const grouped = groupRequests(requests.data, stage)
-  const rows = clients.data.filter((c) => matchesClient(c, q) && (!stage || grouped.has(c.id)))
+  const current = new Map(proposals.data?.map(p => [p.request_id, p.token]))
+  const pending = new Set(replies.data?.filter(d => current.get(d.request_id) === d.token).map(d => d.request_id))
+  const onlyReplies = params.risposte === '1'
+  const grouped = groupRequests(onlyReplies ? requests.data.filter(r => pending.has(r.id)) : requests.data, stage)
+  const rows = clients.data.filter((c) => matchesClient(c, q) && ((!stage && !onlyReplies) || grouped.has(c.id)))
   return (
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold tracking-tight">CRM clienti</h1>
         <ClientForm agency={agency} />
       </div>
+      {replies.error ? <p role="alert">Risposte digitali non disponibili.</p> : (pending.size > 0 || onlyReplies) && (
+        <Link className="rounded-xl bg-sky-50 p-3 text-sky-900" href={onlyReplies ? '/dashboard/clienti' : '/dashboard/clienti?risposte=1'}>
+          {onlyReplies ? 'Mostra tutti i clienti' : 'Risposte da gestire · ' + pending.size}
+        </Link>
+      )}
       <div className="grid gap-3">
         {picked && (
           <p className="mb-4 rounded-lg bg-sky-50 p-3">
@@ -112,6 +122,7 @@ export default async function CRM({
           </p>
         )}
         <form className="crm-filter" key={JSON.stringify([q, stage])}>
+          {onlyReplies && <input type="hidden" name="risposte" value="1" />}
           {picked && <input name="offerta" type="hidden" value={picked.id} />}
           <input
             type="search"
@@ -202,6 +213,29 @@ export default async function CRM({
                             {r.status} {r.payment && ' · ' + r.payment}
                           </strong>
                         </div>
+                        {replies.data?.filter(d => d.request_id === r.id).map(d => {
+                          const active = current.get(r.id) === d.token
+                          const accepted = d.decision === 'accepted'
+                          const label = (accepted ? 'Proposta accettata' : 'Modifiche richieste') + ' · ' +
+                            new Date(d.replied_at).toLocaleString('it-IT', { timeZone: 'Europe/Rome' })
+                          const note = d.message && <p className="max-w-sm whitespace-pre-wrap wrap-anywhere">{d.message}</p>
+                          if (!active) return <details key={d.token}><summary>Storico · {label}</summary>{note}</details>
+                          return (
+                            <div key={d.token} className="grid gap-2 rounded-lg bg-sky-50 p-3 text-sky-950">
+                              <strong>{label}</strong>
+                              {note}
+                              {accepted && (proposals.data?.find(p => p.token === d.token)?.body.expires < today
+                                ? <p>Proposta scaduta. Aggiorna il preventivo.</p>
+                                : <RecordForm kind="confirmation" id={r.id} agency={agency} label="Conferma e crea portale">
+                                    <input type="hidden" name="token" value={d.token} />
+                                    <strong>{c.name} · {r.subject} · € {r.amount}</strong>
+                                    <Field label="Destinazione" name="destination" max={60}
+                                      value={offers.data?.find(o => o.id === r.offer_id)?.destination} />
+                                    <p>Verifica la disponibilità prima di salvare. Il link alla proposta verrà revocato. Potrai condividere il portale dall’itinerario.</p>
+                                  </RecordForm>)}
+                            </div>
+                          )
+                        })}
                         <div className="flex flex-wrap items-center gap-2">
                           {r.trip_id && (
                             <Link className="underline" href={'/dashboard/itinerari/' + r.trip_id}>

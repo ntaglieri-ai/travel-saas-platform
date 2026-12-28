@@ -24,6 +24,7 @@ const fields = {
   stops: ['day', 'at_time', 'kind', 'title', 'details'],
   documents: [],
   portals: [],
+  confirmation: [],
 }
 export async function saveRecord(form: FormData) {
   const staff = await staffContext()
@@ -35,8 +36,9 @@ export async function saveRecord(form: FormData) {
     agency_id = staff.agency.id,
     id = str('id'),
     trip_id = str('trip')
-  if (kind === 'portals') {
-    const { error } = await db.rpc('vd_create_portal', {
+  if (kind === 'portals' || kind === 'confirmation') {
+    const { error } = await db.rpc(kind === 'confirmation' ? 'vd_confirm_proposal' : 'vd_create_portal', {
+      ...(kind === 'confirmation' ? { p_token: str('token') } : {}),
       p_agency: agency_id,
       p_request: id,
       p_destination: str('destination'),
