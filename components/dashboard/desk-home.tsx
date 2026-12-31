@@ -1,6 +1,6 @@
 'use client'
 import { useRef, useState, useEffect } from 'react'
-import { ArrowUpRight, Users, Search, BookOpen, Upload, Clipboard, Plus, X } from 'lucide-react'
+import { ArrowRight, ChevronRight, Users, Search, BookOpen, Upload, Clipboard, Plus, X, CalendarDays, MessageSquare, MapPinned } from 'lucide-react'
 import { ClientForm } from './client-form'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -18,8 +18,8 @@ type Props = {
 }
 const empty = { title: '', program: '', expires: '', photo: '', included: '', excluded: '' }
 const paths = [
-  { title: 'Richiedi approvazione', description: 'Invia programma e costi. Il cliente può accettare o chiedere modifiche.' },
-  { title: 'Condividi il viaggio', description: 'Condividi il programma in sola lettura, senza richiedere conferma.' },
+  { title: 'Proposta di viaggio da approvare', description: 'Il cliente verifica programma e costi, poi accetta la proposta o chiede modifiche.' },
+  { title: 'Programma di viaggio in sola lettura', description: 'Il cliente consulta itinerario, servizi e costi senza dover confermare.' },
 ]
 export function DeskHome({ agency, brand, requests, trips, replies, unavailable }: Props) {
   const router = useRouter()
@@ -95,7 +95,7 @@ export function DeskHome({ agency, brand, requests, trips, replies, unavailable 
     } finally { wait(false) }
   }
   return (
-    <div className="studio">
+    <div className="studio matis-home">
       <h1 className="sr-only">Area di lavoro</h1>
       {paths.map(({ title, description }, i) => (
         <section key={title} aria-label={title}
@@ -106,70 +106,61 @@ export function DeskHome({ agency, brand, requests, trips, replies, unavailable 
           <h2>{title}</h2>
           <p>{description}</p>
           <div className="tools">
-            <button className="solid" onClick={() => files.current[i]?.click()}><Upload />Carica file</button>
+            <button className="solid" onClick={() => open(i === 0)}>
+              <Plus />{i === 0 ? 'Crea proposta' : 'Crea programma'}
+            </button>
+            <button className="paper" onClick={() => files.current[i]?.click()}><Upload />Carica file</button>
             <button className="paper" onClick={() => open(i === 0, true)}><Clipboard />Incolla testo</button>
-            <button onClick={() => open(i === 0)}><Plus />Crea da zero</button>
           </div>
           <input hidden ref={el => { files.current[i] = el }} type="file" accept=".txt,.md,.png,.jpg,.jpeg,.webp,.pdf"
             onChange={e => { ingest(i === 0, e.target.files?.[0]); e.target.value = '' }} />
           {i === 0
-            ? <Link href="/dashboard/clienti?stato=Preventivo&conferma=1">Apri un preventivo esistente →</Link>
-            : <Link href="/dashboard/itinerari?nuovo=1">Crea app di viaggio →</Link>}
+            ? <Link href="/dashboard/clienti?stato=Preventivo&conferma=1">Usa un preventivo esistente <ArrowRight /></Link>
+            : <Link href="/dashboard/itinerari?nuovo=1">Crea l’app di viaggio <ArrowRight /></Link>}
         </section>
       ))}
       <div className="desk-priorities">
         <section>
-          <Link className="desk-destination" href="/dashboard/clienti">
-            <span>
-              <Users />
-            </span>
-            <h2>CRM clienti</h2>
-            <ArrowUpRight />
-          </Link>
-          {!!replies && <Link className="font-semibold text-blue-800" href="/dashboard/clienti?risposte=1">Risposte da gestire · {replies} →</Link>}
-          <label className="crm-caption" htmlFor="find-client">
-            Cerca cliente
-          </label>
+          <div className="panel-title">
+            <h2><Users />CRM clienti</h2>
+            <ClientForm agency={agency} />
+          </div>
+          {!!replies && <Link className="response-count" href="/dashboard/clienti?risposte=1">
+            <MessageSquare />Risposte da gestire ({replies})<ChevronRight />
+          </Link>}
           <form action="/dashboard/clienti" className="home-search">
-            <input
-              id="find-client"
-              type="search"
-              name="q"
-              placeholder="Nome, email o telefono"
-              aria-label="Cerca cliente"
-            />
-            <button className="solid" aria-label="Cerca nel CRM">
-              <Search />
-            </button>
+            <input id="find-client" type="search" name="q" placeholder="Cerca per nome, email o telefono" aria-label="Cerca cliente" />
+            <button aria-label="Cerca nel CRM"><Search /></button>
           </form>
           <nav className="crm-shortcuts" aria-label="Pratiche per stato">
             <Link href="/dashboard/clienti?stato=Richiesta">Richieste</Link>
             <Link href="/dashboard/clienti?stato=Preventivo">Preventivi</Link>
             <Link href="/dashboard/clienti?stato=Confermata">Confermate</Link>
           </nav>
-          <div className="desk-jumps">
-            <ClientForm agency={agency} />
-            <Link href="/dashboard/clienti">Apri CRM →</Link>
-          </div>
+          <Link className="panel-footer" href="/dashboard/clienti">Tutti i clienti <ArrowRight /></Link>
         </section>
         <section>
-          <Link className="desk-destination" href="/dashboard/itinerari">
-            <span><BookOpen /></span><h2>Diario viaggi organizzati</h2><ArrowUpRight />
-          </Link>
+          <div className="panel-title">
+            <h2><BookOpen />Diario dei viaggi</h2>
+          </div>
           <div className="journal">
             {trips.map(t => (
               <Link key={t.id} href={'/dashboard/itinerari/' + t.id}>
                 <span><strong>{t.destination}</strong><small>{t.client_name}</small></span>
-                <small>{t.date ? itDate(t.date) : 'Data da definire'}</small>
+                <small><CalendarDays />{t.date ? itDate(t.date) : 'Data da definire'}</small>
+                <ChevronRight />
               </Link>
             ))}
-            {!trips.length && !unavailable && <p>Nessun viaggio organizzato.</p>}
+            {!trips.length && !unavailable && <div className="journal-empty">
+              <MapPinned />
+              <span><strong>Nessun viaggio organizzato</strong><small>Qui troverai gli ultimi viaggi creati per i clienti.</small></span>
+            </div>}
             {unavailable && <p role="alert">Alcuni dati non sono disponibili. Ricarica la pagina.</p>}
           </div>
-          <div className="desk-jumps"><Link href="/dashboard/itinerari">Tutti i viaggi →</Link></div>
+          <Link className="panel-footer" href="/dashboard/itinerari">Tutti i viaggi <ArrowRight /></Link>
         </section>
       </div>
-      <dialog ref={dialog} onClose={() => show(null)} aria-labelledby="share-title"
+      <dialog className="travel-composer" ref={dialog} onClose={() => show(null)} aria-labelledby="share-title"
         onCancel={e => { if (busy) e.preventDefault() }}>
         <div className="flex items-center justify-between">
           <h2 id="share-title">{paths[approval ? 0 : 1].title}</h2>
@@ -211,7 +202,7 @@ export function DeskHome({ agency, brand, requests, trips, replies, unavailable 
               </label>
               <small>{approval ? 'Chi riceve il link può accettare o chiedere modifiche una sola volta.' : 'Chi riceve il link può solo consultare il programma e i costi.'}</small>
               {!link ? <button className="solid mt-3" disabled={!request || busy} type="submit">
-                {busy ? 'Creazione…' : approval ? 'Crea link di approvazione' : 'Crea link in sola lettura'}
+                {busy ? 'Creazione…' : approval ? 'Crea link per l’approvazione' : 'Crea link in sola lettura'}
               </button> : <>
                 <input readOnly aria-label="Link per il cliente" value={link} onFocus={e => e.target.select()} />
                 <button type="button" className="solid" onClick={async () => {
