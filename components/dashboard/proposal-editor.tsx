@@ -3,7 +3,7 @@ import { useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { ProposalCard, type Proposal, type Brand } from '@/app/proposta/card'
 import { publish } from '@/app/proposta/actions'
-import { waLink } from '@/lib/desk'
+import { ProposalShare } from './proposal-share'
 import { quote, type Offer } from '@/lib/catalog'
 
 type Saved = { token: string; body: Omit<Proposal, 'brand'>; request_id: string }
@@ -14,10 +14,11 @@ type Props = {
   offer?: Partial<Offer>
   saved?: Saved
   agency?: string
-  phone?: string
+  phone?: string | null
+  email?: string | null
   request?: { id: string; people: number; amount: number; subject: string }
 }
-export function ProposalEditor({ digital = false, brand, today, offer, saved, agency, phone, request }: Props) {
+export function ProposalEditor({ digital = false, brand, today, offer, saved, agency, phone, email, request }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const router = useRouter()
   const [origin, setOrigin] = useState('')
@@ -41,7 +42,6 @@ export function ProposalEditor({ digital = false, brand, today, offer, saved, ag
   const [snapshot, setSnapshot] = useState(saved?.body ? JSON.stringify({ ...draft, confirmation: saved.body.confirmation === true }) : '')
   const dirty = snapshot !== JSON.stringify(draft)
   const link = origin + '/proposta#' + token
-  const wa = waLink(phone || '', 'Ecco la proposta di ' + brand.name + ' per il tuo viaggio: ' + link)
   const fields = [
     ['title', 'Titolo'],
     ['photo', 'Foto di copertina (URL HTTPS)'],
@@ -189,39 +189,9 @@ export function ProposalEditor({ digital = false, brand, today, offer, saved, ag
                 </button>
                 {token && (
                   <>
-                    {!dirty && draft.expires >= today && (
-                      <div className="grid gap-3 rounded-xl border bg-white p-4">
-                        <input
-                          aria-label="Link alla proposta"
-                          readOnly
-                          value={link}
-                          onFocus={(e) => e.target.select()}
-                          className="w-full"
-                        />
-                        <div className="flex flex-wrap gap-4 underline">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                await navigator.clipboard.writeText(link)
-                                setMsg('Link copiato')
-                              } catch {
-                                setMsg('Seleziona e copia il link nel campo.')
-                              }
-                            }}
-                          >
-                            Copia link
-                          </button>
-                          <a href={link} target="_blank" rel="noreferrer">
-                            Apri
-                          </a>
-                          {wa && (
-                            <a href={wa} target="_blank" rel="noreferrer">
-                              WhatsApp
-                            </a>
-                          )}
-                        </div>
-                      </div>
+                    {!busy && !dirty && draft.expires >= today && (
+                      <ProposalShare key={link} link={link} title={draft.title} agency={brand.name}
+                        confirmation={!!draft.confirmation} phone={phone} email={email} />
                     )}
                     <button
                       type="button"

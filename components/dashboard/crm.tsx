@@ -285,6 +285,7 @@ export async function CRM({
                                 request={{ id: r.id, people: r.people, subject: r.subject, amount: r.amount }}
                                 agency={agency}
                                 phone={c.phone}
+                                email={c.email}
                                 today={today}
                                 offer={offers.data?.find((o) => o.id === r.offer_id)}
                                 saved={proposals.data?.find((p) => p.request_id === r.id)}

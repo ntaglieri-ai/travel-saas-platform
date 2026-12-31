@@ -5,7 +5,7 @@ export default async function Dashboard() {
   if (!staff) return null
   const { agency: a, db } = staff
   const [clients, requests, trips, replies, stops] = await Promise.all([
-    db.from('vd_clients').select('id,name').eq('agency_id', a.id),
+    db.from('vd_clients').select('id,name,email,phone').eq('agency_id', a.id),
     db
       .from('vd_requests')
       .select('id,subject,people,amount,client_id')
@@ -20,7 +20,7 @@ export default async function Dashboard() {
     db.from('vd_pending_replies').select('request_id', { count: 'exact', head: true }).eq('agency_id', a.id),
     db.from('vd_stops').select('trip_id,day').eq('agency_id', a.id).order('day'),
   ])
-  const names = new Map(clients.data?.map(c => [c.id, c.name]))
+  const contacts = new Map(clients.data?.map(c => [c.id, c]))
   const dates = new Map<string,string>()
   for (const stop of stops.data ?? []) if (!dates.has(stop.trip_id)) dates.set(stop.trip_id, stop.day)
   return (
@@ -37,7 +37,8 @@ export default async function Dashboard() {
       }}
       replies={replies.count ?? 0}
       requests={(requests.data ?? []).map(r => ({
-        ...r, client: names.get(r.client_id) ?? 'Cliente',
+        ...r, client: contacts.get(r.client_id)?.name ?? 'Cliente',
+        phone: contacts.get(r.client_id)?.phone, email: contacts.get(r.client_id)?.email,
       }))}
       trips={(trips.data ?? []).map(t => ({
         id: t.id, destination: t.destination, client_name: t.client_name,

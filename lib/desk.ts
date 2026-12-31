@@ -21,12 +21,13 @@ export function secureUrl(input?: string) {
   } catch {}
   return undefined
 }
-export function waLink(phone: string, text: string) {
+export function waLink(phone: string, text: string, web = false) {
   let number = phone.replace(/[ ()\-.]/g, '').replace(/^00/, '+')
   if (/^3\d{8,9}$/.test(number)) number = '+39' + number
-  return /^\+?[1-9]\d{7,14}$/.test(number)
-    ? 'https://wa.me/' + number.replace(/^\+/, '') + '?text=' + encodeURIComponent(text)
-    : undefined
+  if (!/^\+?[1-9]\d{7,14}$/.test(number)) return undefined
+  const digits = number.replace(/^\+/, '')
+  const base = web ? 'https://web.whatsapp.com/send?phone=' + digits + '&text=' : 'https://wa.me/' + digits + '?text='
+  return base + encodeURIComponent(text)
 }
 export function itDate(date: string) {
   return date?.split('-').reverse().join('/') || '—'

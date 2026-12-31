@@ -1,0 +1,43 @@
+.vd-desk .vd-main .proposal-send {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  margin-block: 14px;
+  padding: 16px;
+  background: #f3f8fb;
+  color: #0a3854;
+  border: 1px solid #d6e5ec;
+  border-radius: 14px;
+  text-align: left;
+  white-space: normal;
+  font: 14px/1.45 var(--font-geist), sans-serif;
+  .send-channels, .send-link { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .send-fields, label { display: grid; min-width: 0; gap: 7px; }
+  label { font-size: 13px; font-weight: 600; }
+  input, textarea {
+    min-width: 0; width: 100%; margin: 0; padding: 10px 12px;
+    background: white; border: 1px solid #c5d8e3; border-radius: 8px;
+    font: 400 14px/1.5 var(--font-geist),sans-serif;
+  }
+  textarea { resize: vertical; }
+  small { font-size: 13px; color: #476074; }
+  button, a {
+    display: inline-flex; gap: 6px; justify-content: center; align-items: center;
+    font-size: 14px; font-weight: 600; color: #104769; padding: 7px 3px; cursor: pointer;
+  }
+  svg { width: 17px; height: 17px; }
+  .send-channels button, .send-open {
+    flex: 1; background: white; color: #0a3854; padding: 11px 10px;
+    border-radius: 9px; border: 1px solid #c5d8e3;
+  }
+  .send-channels button:first-child { color: #096249; }
+  .send-channels button[aria-pressed=true], .send-open { background: #0a3854; color: white; border-color: transparent; }
+  .send-channels button:first-child[aria-pressed=true] { background: #096249; color: white; }
+  .send-link { border-top: 1px solid #d6e5ec; padding-top: 10px; }
+  .send-link input { flex: 1 1 125px; width: 0; }
+  .send-copy, .send-web { font-size: 13px; text-decoration: underline; }
+  @media(max-width: 760px) {
+    padding: 12px;
+    input, textarea { font-size: 16px; }
+  }
+}

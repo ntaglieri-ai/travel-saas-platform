@@ -1,6 +1,7 @@
 'use client'
 import { useRef, useState, useEffect } from 'react'
 import { ArrowRight, ChevronRight, Users, Search, BookOpen, Upload, Clipboard, Plus, X, CalendarDays, MessageSquare, MapPinned } from 'lucide-react'
+import { ProposalShare } from './proposal-share'
 import { ClientForm } from './client-form'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -11,7 +12,7 @@ import { itDate } from '@/lib/desk'
 type Props = {
   agency: string
   brand: Brand
-  requests: { id: string; people: number; subject: string; amount: number | null; client: string }[]
+  requests: { id: string; people: number; subject: string; amount: number | null; client: string; phone?: string | null; email?: string | null }[]
   trips: { id: string; destination: string; client_name: string; date: string }[]
   replies: number
   unavailable: boolean
@@ -89,7 +90,7 @@ export function DeskHome({ agency, brand, requests, trips, replies, unavailable 
       if (!result.token) return tell('Link non disponibile. Verifica scadenza, dati e stato della pratica.')
       share(location.origin + '/proposta#' + result.token)
       router.refresh()
-      tell('Link creato. Copialo e invialo al cliente.')
+      tell('')
     } catch {
       tell('Operazione non riuscita. Controlla la connessione.')
     } finally { wait(false) }
@@ -204,14 +205,10 @@ export function DeskHome({ agency, brand, requests, trips, replies, unavailable 
               <small>{approval ? 'Chi riceve il link può accettare o chiedere modifiche una sola volta.' : 'Chi riceve il link può solo consultare il programma e i costi.'}</small>
               {!link ? <button className="solid mt-3" disabled={!request || busy} type="submit">
                 {busy ? 'Creazione…' : approval ? 'Crea link per l’approvazione' : 'Crea link con i dettagli del viaggio'}
-              </button> : <>
-                <input readOnly aria-label="Link per il cliente" value={link} onFocus={e => e.target.select()} />
-                <button type="button" className="solid" onClick={async () => {
-                  try { await navigator.clipboard.writeText(link); tell('Link copiato.') }
-                  catch { tell('Seleziona il link e copialo manualmente.') }
-                }}>Copia link</button>
-                <a className="ml-4 underline" href={link} target="_blank" rel="noreferrer">Apri</a>
-              </>}
+              </button> : request ? (
+                <ProposalShare key={link} link={link} title={draft.title} agency={brand.name}
+                  confirmation={approval} phone={request.phone} email={request.email} />
+              ) : <p role="alert">La pratica non è più disponibile.</p>}
             </fieldset>
             <p role="status">{message}</p>
           </form>
