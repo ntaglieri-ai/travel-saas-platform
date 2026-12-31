@@ -167,19 +167,19 @@
     color: white;
     &.light {
       --art: url('/matis-routes-light.svg');
-      --start: #fff;
-      --end: #f5faff;
-      --ocean: #d7edfc;
-      --muted: #405b74;
+      --start: #a7dafa;
+      --end: #bce6fa;
+      --ocean: #62b9e8;
+      --muted: #193e5d;
       --action: #102f50;
       --on-action: white;
-      --edge: #c6d6e5;
-      --wash: #ffffff99;
-      --hover: #e4f0fb;
-      --link: var(--accent-blue);
+      --edge: #275b824a;
+      --wash: #ffffff85;
+      --hover: #ffffffca;
+      --link: #0c4069;
       margin-top: var(--gap);
       color: var(--ink);
-      box-shadow: inset 0 0 0 1px #d5e2ef, 0 5px 16px #132f5006;
+      box-shadow: inset 0 0 0 1px #70b5de, 0 5px 16px #163b6210;
     }
     &.drag { outline: 3px dashed var(--link); outline-offset: -9px; }
     h2 {

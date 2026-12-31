@@ -18,8 +18,8 @@ type Props = {
 }
 const empty = { title: '', program: '', expires: '', photo: '', included: '', excluded: '' }
 const paths = [
-  { title: 'Proposta di viaggio da approvare', description: 'Il cliente verifica programma e costi, poi accetta la proposta o chiede modifiche.' },
-  { title: 'Programma di viaggio in sola lettura', description: 'Il cliente consulta itinerario, servizi e costi senza dover confermare.' },
+  { title: 'Condividi Proposta di Viaggio', description: 'Presenta programma e costi al cliente, che potrà accettare la proposta o chiedere modifiche.' },
+  { title: 'Condividi Dettagli Viaggio', description: 'Invia al cliente l’itinerario e i servizi inclusi nel viaggio, senza chiedere una conferma.' },
 ]
 export function DeskHome({ agency, brand, requests, trips, replies, unavailable }: Props) {
   const router = useRouter()
@@ -202,7 +202,7 @@ export function DeskHome({ agency, brand, requests, trips, replies, unavailable 
               </label>
               <small>{approval ? 'Chi riceve il link può accettare o chiedere modifiche una sola volta.' : 'Chi riceve il link può solo consultare il programma e i costi.'}</small>
               {!link ? <button className="solid mt-3" disabled={!request || busy} type="submit">
-                {busy ? 'Creazione…' : approval ? 'Crea link per l’approvazione' : 'Crea link in sola lettura'}
+                {busy ? 'Creazione…' : approval ? 'Crea link per l’approvazione' : 'Crea link con i dettagli del viaggio'}
               </button> : <>
                 <input readOnly aria-label="Link per il cliente" value={link} onFocus={e => e.target.select()} />
                 <button type="button" className="solid" onClick={async () => {
