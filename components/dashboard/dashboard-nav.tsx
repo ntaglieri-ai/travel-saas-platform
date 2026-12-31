@@ -2,11 +2,16 @@
 
 import { useAgency } from '@/components/agency-provider'
 import { isMatis } from '@/lib/matis'
-import { House, Tags, Users, Luggage, Palette } from 'lucide-react'
+import { House, Tags, FileText, Users, Luggage, Palette } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 
+const CRM = [
+  { href: '/dashboard/clienti', label: 'CRM clienti', icon: Users },
+  { href: '/dashboard/itinerari', label: 'CRM viaggi', icon: Luggage },
+  { href: '/dashboard/proposte', label: 'CRM proposte', icon: FileText },
+]
 const LINKS = [
   { href: '/dashboard', label: 'Home', icon: House },
   { href: '/dashboard/catalogo', label: 'Soluzioni viaggio', icon: Tags },
@@ -21,7 +26,7 @@ export function DashboardNav({ className }: { className?: string }) {
 
   return (
     <nav aria-label="Gestionale" className={cn('flex gap-1', className)}>
-      {LINKS.filter((l) => !matis || l.href !== '/dashboard/branding').map(({ href, label, icon: Icon }) => {
+      {(matis ? CRM : LINKS).map(({ href, label, icon: Icon }) => {
         const active = href === '/dashboard' ? pathname === href : pathname.startsWith(href)
         return (
           <Link

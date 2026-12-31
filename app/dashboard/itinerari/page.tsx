@@ -4,7 +4,7 @@ import { TripsSection } from '@/components/dashboard/trips-section'
 import { staffContext } from '@/lib/staff'
 import { STAFF_TRIP_COLUMNS, staffTripFromRow, tripStatus, type StaffTripRow } from '@/lib/trips'
 
-export const metadata: Metadata = { title: 'Editor itinerari' }
+export const metadata: Metadata = { title: 'CRM viaggi' }
 
 /** Today in Italy, as `YYYY-MM-DD`, to tell upcoming trips from past ones. */
 const todayInItaly = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date())
@@ -47,14 +47,10 @@ export default async function DashboardPage() {
   ]
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="matis-trips flex flex-col gap-6">
       <div className="rise-in flex flex-col gap-3">
-        <p className="text-xs font-medium tracking-[0.24em] text-accent uppercase">Gestionale</p>
-        <h1 className="font-serif text-5xl leading-none text-balance sm:text-6xl">Editor itinerari</h1>
-        <p className="max-w-xl text-sm leading-relaxed text-muted-foreground text-pretty">
-          Crea un viaggio per ogni cliente e invialo con il link privato o il QR: si apre sul suo telefono come
-          un’app, con il tuo marchio.
-        </p>
+        <h1>CRM viaggi</h1>
+        <p className="text-sm text-muted-foreground">Organizza gli itinerari e condividili con un link privato o un codice QR.</p>
       </div>
 
       <dl className="rise-in grid gap-4 [animation-delay:80ms] sm:grid-cols-3">

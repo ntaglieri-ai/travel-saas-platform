@@ -702,28 +702,6 @@
   > header {
     min-height: 72px;
   }
-  .matis-mark {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 140px;
-    height: 56px;
-    overflow: hidden;
-    color: #c92c25;
-    font:
-      900 18px/1 'Arial Narrow',
-      sans-serif;
-    letter-spacing: -0.7px;
-    img {
-      position: absolute;
-      max-width: none;
-      width: 273px;
-      height: auto;
-      left: -120px;
-      top: -2px;
-    }
-  }
   .sidebar nav a[aria-current] {
     background: #ffffff19;
     box-shadow: inset 3px 0 var(--brand-accent);

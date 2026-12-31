@@ -18,8 +18,8 @@ type Props = {
 }
 const empty = { title: '', program: '', expires: '', photo: '', included: '', excluded: '' }
 const paths = [
-  { title: 'Condividi Proposta di Viaggio', description: 'Presenta programma e costi al cliente, che potrà accettare la proposta o chiedere modifiche.' },
-  { title: 'Condividi Dettagli Viaggio', description: 'Invia al cliente l’itinerario e i servizi inclusi nel viaggio, senza chiedere una conferma.' },
+  { title: 'Proposta di viaggio', description: 'Invia programma e costi. Il cliente può accettare la proposta o chiedere modifiche.' },
+  { title: 'Programma di viaggio', description: 'Condividi itinerario e servizi inclusi, senza richiedere una conferma.' },
 ]
 export function DeskHome({ agency, brand, requests, trips, replies, unavailable }: Props) {
   const router = useRouter()
@@ -125,7 +125,7 @@ export function DeskHome({ agency, brand, requests, trips, replies, unavailable 
             <h2><Users />CRM clienti</h2>
             <ClientForm agency={agency} />
           </div>
-          {!!replies && <Link className="response-count" href="/dashboard/clienti?risposte=1">
+          {!!replies && <Link className="response-count" href="/dashboard/proposte?risposte=1">
             <MessageSquare />Risposte da gestire ({replies})<ChevronRight />
           </Link>}
           <form action="/dashboard/clienti" className="home-search">
@@ -185,6 +185,7 @@ export function DeskHome({ agency, brand, requests, trips, replies, unavailable 
                 <input required maxLength={150} value={draft.title} onChange={e => change({title:e.target.value})} />
               </label>
               <label>Programma
+                {approval && <small className="block">Inizia ogni giornata con “Giorno 1”, “Giorno 2” e così via per creare sezioni espandibili.</small>}
                 <textarea required rows={5} maxLength={6000} ref={program} value={draft.program}
                   onChange={e => change({program:e.target.value})} />
               </label>

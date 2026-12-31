@@ -3,9 +3,9 @@ import './studio.css'
 import { DeskHeader } from '@/components/dashboard/desk-header'
 import { ShieldX, LogOut, ExternalLink } from 'lucide-react'
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import './matis-desk.css'
 import { redirect } from 'next/navigation'
-import { BrandLogo } from '@/components/brand-logo'
+import { isMatis } from '@/lib/matis'
 import { DashboardNav } from '@/components/dashboard/dashboard-nav'
 import { Button } from '@/components/ui/button'
 import { staffContext, staffSession } from '@/lib/staff'
@@ -31,8 +31,19 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <AgencyProvider key={agency.id} initialAgency={agency}>
-      <div className="vd-desk">
-        <DeskHeader admin={staff.admin} />
+      <div className={isMatis(agency.name) ? "vd-desk matis-desk" : "vd-desk"}>
+        <DeskHeader admin={staff.admin}>
+            <div className="desk-session">
+              <a aria-label="Portale" href={'/?agenzia=' + agency.id} className="text-xs">
+                <ExternalLink size={16} /><span>Portale</span>
+              </a>
+              <form action={signOut}>
+                <button aria-label="Esci" title={email} className="text-xs">
+                  <LogOut size={16} /><span>Esci</span>
+                </button>
+              </form>
+            </div>
+        </DeskHeader>
         {process.env.NEXT_PUBLIC_LOCAL_DESK === '1' && (
           <div className="bg-amber-50 p-2 text-center text-xs text-amber-950">
             Archivio locale · I viaggi sono consultabili solo su questo PC. I servizi esterni richiedono
@@ -42,39 +53,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <div className="workspace">
           <aside className="sidebar">
             <div className="sidebar-top">
-              <p className="nav-label">Menu Principale</p>
               <DashboardNav />
             </div>
-            <div className="desk-session flex items-center px-4 py-2 gap-3 lg:mt-auto lg:flex-wrap whitespace-nowrap">
-              <a href={'/?agenzia=' + agency.id} className="text-xs">
-                <ExternalLink size={16} /> Portale
-              </a>
-              <form action={signOut}>
-                <button title={email} className="text-xs">
-                  <LogOut size={16} /> Esci
-                </button>
-              </form>
-            </div>
-            <Link href="/dashboard" className="sidebar-footer">
-              <span className="avatar">
-                {agency.logoUrl ? (
-                  <BrandLogo logoUrl={agency.logoUrl} name={agency.name} />
-                ) : (
-                  agency.name
-                    .split(' ')
-                    .map((x) => x[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase()
-                )}
-              </span>
-              <div className="min-w-0">
-                <strong className="block truncate text-white">{agency.name}</strong>
-                <span className="text-[11px] text-slate-400">
-                  {agency.profile?.address?.split(',').pop()?.trim() || 'Area di lavoro'}
-                </span>
-              </div>
-            </Link>
           </aside>
           <main className="vd-main">{children}</main>
         </div>

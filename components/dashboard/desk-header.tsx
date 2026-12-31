@@ -3,10 +3,10 @@ import { isMatis } from '@/lib/matis'
 import { MatisMark } from './matis-mark'
 import { useAgency } from '@/components/agency-provider'
 import { BrandLogo } from '@/components/brand-logo'
-import { CalendarDays } from 'lucide-react'
+import { CalendarDays, BookOpen, House } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-export function DeskHeader({ admin }: { admin: boolean }) {
+export function DeskHeader({ admin, children }: { admin: boolean; children: React.ReactNode }) {
   const agency = useAgency()
   const path = usePathname(),
     home = path === '/dashboard',
@@ -17,15 +17,16 @@ export function DeskHeader({ admin }: { admin: boolean }) {
       {
         catalogo: 'Soluzioni viaggio',
         clienti: 'CRM clienti',
-        itinerari: 'Editor Itinerario',
+        itinerari: 'CRM viaggi',
+        proposte: 'CRM proposte',
         branding: 'Impostazioni Agenzia, Brand & Canali',
       } as Record<string, string>
     )[section] || 'Area di lavoro'
   return (
     <header>
       <div className="brand-area">
-        <Link className="logo" href="/dashboard">
-          {isMatis(agency.name) && !agency.logoUrl ? (
+        <Link className="logo" aria-label="Home" href="/dashboard">
+          {isMatis(agency.name) ? (
             <MatisMark />
           ) : (
             <>
@@ -50,8 +51,8 @@ export function DeskHeader({ admin }: { admin: boolean }) {
       </div>
       <div className="header-actions">
         {!home && (
-          <Link className="action-link" href="/dashboard">
-            ← Home
+          <Link className="action-link desk-home-link" aria-label="Home" href="/dashboard">
+            <House size={16}/><span>Home</span>
           </Link>
         )}
         {home && admin && !isMatis(agency.name) && (
@@ -59,7 +60,10 @@ export function DeskHeader({ admin }: { admin: boolean }) {
             Configura agenzia
           </Link>
         )}
-        {section === 'clienti' && (
+        {isMatis(agency.name) && section !== 'catalogo' && (
+          <Link className="action-link desk-catalog" aria-label="Catalogo" href="/dashboard/catalogo"><BookOpen size={16}/><span>Catalogo</span></Link>
+        )}
+        {!isMatis(agency.name) && section === 'clienti' && (
           <Link className="btn-primary" href="/dashboard/catalogo">
             Scegli dal catalogo
           </Link>
@@ -79,6 +83,7 @@ export function DeskHeader({ admin }: { admin: boolean }) {
             Salva impostazioni
           </button>
         )}
+        {children}
       </div>
     </header>
   )

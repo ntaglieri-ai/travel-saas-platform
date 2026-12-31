@@ -3,33 +3,12 @@
   color: #0a3854;
   min-height: 100dvh;
   font-family: var(--font-geist), system-ui, sans-serif;
-  .matis-mark {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 140px;
-    height: 56px;
-    overflow: hidden;
-    color: #bf282c;
-    font:
-      900 18px/1 'Arial Narrow',
-      sans-serif;
-    letter-spacing: -0.7px;
-    flex-shrink: 0;
-  }
-  .matis-mark img {
-    position: absolute;
-    max-width: none;
-    width: 273px;
-    height: auto;
-    left: -120px;
-    top: -2px;
-  }
+  .matis-signature {display:block;width:min(88%,245px);margin:0 auto 30px}
   .mt-entry {
     min-height: 100dvh;
     display: grid;
     place-items: center;
+    background:linear-gradient(105deg,#062a46b8,#07274321), url('/matis-coast.svg') 65% center/cover no-repeat #0a3854;
     padding: 28px 16px;
   }
   .mt-inner {
@@ -39,11 +18,7 @@
     padding: clamp(24px, 6vw, 40px);
     border: 1px solid #dfe8ef;
     border-radius: 18px;
-    box-shadow: 0 12px 40px #123c5510;
-    .matis-mark {
-      display: flex;
-      margin: 0 auto 24px;
-    }
+    box-shadow: 0 25px 80px #061e3540;
     h1 {
       font:
         700 24px/1.2 var(--font-geist),

@@ -149,6 +149,9 @@ export function ProposalEditor({ digital = false, brand, today, offer, saved, ag
               {fields.map(([key, label]) => (
                 <label key={key} className="grid gap-1 text-sm font-medium">
                   {label}
+                  {key === 'program' && draft.confirmation && (
+                    <small>Inizia ogni giornata con “Giorno 1”, “Giorno 2” e così via per creare sezioni espandibili.</small>
+                  )}
                   {key === 'program' || key === 'included' || key === 'excluded' ? (
                     <textarea
                       className="rounded-lg border bg-white p-2"

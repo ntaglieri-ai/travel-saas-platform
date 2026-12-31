@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+import { isMatis } from '@/lib/matis'
+import { MatisProposal } from './matis-proposal'
 import { euros } from '@/lib/catalog'
 import { normalizeHex } from '@/lib/agency'
 import { itDate, secureUrl, waLink } from '@/lib/desk'
@@ -27,11 +30,13 @@ export function ProposalCard({
   preview = false,
   mode = 1,
   departure = '',
+  children,
 }: {
   data: Proposal
   preview?: boolean
   mode?: number
   departure?: string
+  children?: ReactNode
 }) {
   const b = p.brand
   const color = normalizeHex(b.color) || '#103750'
@@ -43,7 +48,11 @@ export function ProposalCard({
     (b.email && /^[^\s@?]+@[^\s@?]+$/.test(b.email)
       ? 'mailto:' + b.email + '?subject=' + encodeURIComponent(message)
       : secureUrl(b.website))
+  if (mode === 1 && p.confirmation && isMatis(b.name)) {
+    return <MatisProposal data={p} photo={photo} contact={contact} preview={preview}>{children}</MatisProposal>
+  }
   return (
+    <>
     <article className="mx-auto w-full max-w-2xl overflow-hidden rounded-3xl bg-white text-left text-slate-800 shadow-xl wrap-anywhere">
       <div className="flex items-center justify-between gap-3 px-6 py-5">
         {logo ? (
@@ -135,5 +144,7 @@ export function ProposalCard({
         {mode !== 2 && <small className="text-slate-500">Disponibilità da confermare con {b.name}.</small>}
       </div>
     </article>
+    {children}
+    </>
   )
 }

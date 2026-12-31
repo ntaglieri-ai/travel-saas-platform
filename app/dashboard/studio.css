@@ -99,11 +99,7 @@
       .sidebar-top {
         padding: 28px 16px;
       }
-      .desk-session {
-        margin-top: auto;
-        justify-content: space-between;
-        padding: 15px 20px;
-      }
+
     }
   }
   @media (max-width: 900px) {
@@ -116,9 +112,6 @@
     }
     > header :is(.divider, .page-indicator) {
       display: none;
-    }
-    > header .matis-mark {
-      zoom: 0.8;
     }
     &:has(.studio) aside.sidebar {
       border-bottom: 1px solid var(--line);
