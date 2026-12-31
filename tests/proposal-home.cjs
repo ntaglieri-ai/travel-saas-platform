@@ -61,7 +61,7 @@ async function directDraft() {
   const api = {}
   new Function('exports','require',ts.transpileModule(code, {compilerOptions:{
     module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,
-  }}).outputText)(api, () => ({staffContext:async()=>({db,agency:{id:agency}})}))
+  }}).outputText)(api, id => id === '@/lib/proposal-fields' ? load(id) : ({staffContext:async()=>({db,agency:{id:agency}})}))
   const customer = {id:crypto.randomUUID(),existing:false,name:'Test',phone:'',email:'test@example.org'}
   const body = {...data,amount:2490,expires:new Date(Date.now()+604800000).toISOString().slice(0,10)}
   const id = crypto.randomUUID()
@@ -76,6 +76,22 @@ async function directDraft() {
   assert.ok((await api.createProposal(agency,crypto.randomUUID(),{...customer,existing:true},body)).token)
   assert.equal(records.vd_clients.length,1)
   assert.equal(records.vd_requests.length,2)
+  for (const amount of [0, -1, NaN, 0.001, Infinity]) {
+    assert.ok((await api.publish(agency,id,{...body,amount})).error)
+  }
+  assert.ok((await api.createProposal(agency,crypto.randomUUID(),{...customer,email:''},body)).error)
+  const sparse = {...body,title:'',program:'',expires:'',people:0,photo:'http://example.org'}
+  const {prepareProposal,confirmSharing} = load('@/lib/proposal-fields')
+  let prompts = 0
+  global.window = {confirm: msg => { prompts++; assert.match(msg,/Foto di copertina/); return false }}
+  assert.equal(confirmSharing(prepareProposal(sparse).missing),false)
+  assert.equal(confirmSharing(prepareProposal({...body,included:'Hotel',excluded:'Extra'}).missing),true)
+  assert.equal(prompts,1)
+  delete global.window
+  assert.ok((await api.createProposal(agency,crypto.randomUUID(),{...customer,existing:true},sparse)).token)
+  const saved = records.vd_proposals.at(-1).body
+  assert.ok(saved.title && saved.program && saved.expires && saved.people)
+  assert.equal(saved.photo,'')
   console.log('PASS: new and existing clients, parallel submits, retries, validation and agency isolation')
 }
 directDraft().catch(e=>{ console.error(e); process.exitCode=1 })

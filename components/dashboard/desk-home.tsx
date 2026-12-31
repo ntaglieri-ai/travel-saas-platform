@@ -1,6 +1,8 @@
 'use client'
 import { useRef, useState, useEffect } from 'react'
 import { ArrowRight, ChevronRight, Users, Search, BookOpen, Upload, Clipboard, Plus, X, CalendarDays, MessageSquare, MapPinned } from 'lucide-react'
+import { ProposalLock } from './proposal-lock'
+import { prepareProposal, confirmSharing, validPrice, hasContact } from '@/lib/proposal-fields'
 import { ProposalShare } from './proposal-share'
 import { ClientForm } from './client-form'
 import Link from 'next/link'
@@ -30,6 +32,7 @@ export function DeskHome({ agency, brand, clients, trips, replies, unavailable }
   const program = useRef<HTMLTextAreaElement>(null)
   const [draft, set] = useState(empty)
   const [approval, setApproval] = useState(false)
+  const [locked, lock] = useState(true)
   const [busy, wait] = useState(false)
   const [over, hover] = useState(-1)
   const [message, tell] = useState('')
@@ -48,13 +51,15 @@ export function DeskHome({ agency, brand, clients, trips, replies, unavailable }
   }, [router])
   const matches = !person.id && person.name.trim() ? clients.filter(c =>
     [c.name,c.email,c.phone].some(v => v?.toLowerCase().includes(person.name.trim().toLowerCase()))).slice(0,5) : []
-  const price = Number(amount.replace(',', '.'))
+  const price = /^[0-9]{1,8}([.,][0-9]{1,2})?$/.test(amount.trim()) ? Number(amount.trim().replace(',', '.')) : 0
+  const { body, missing } = prepareProposal({ ...draft, brand, confirmation: approval, amount: price, people: Number(people) })
   function change(values: Partial<typeof empty>) {
     set({ ...draft, ...values })
     tell('')
     share('')
   }
   function open(approval: boolean, paste = false, title = '') {
+    lock(!paste)
     setApproval(approval)
     set({ ...empty, title, expires: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10) })
     ids.current = { client: crypto.randomUUID(), request: crypto.randomUUID() }
@@ -65,7 +70,7 @@ export function DeskHome({ agency, brand, clients, trips, replies, unavailable }
     tell('')
     show(null)
     dialog.current?.showModal()
-    if (paste) program.current?.focus()
+    if (paste) requestAnimationFrame(() => program.current?.focus())
   }
   async function ingest(approval: boolean, f?: File) {
     if (!f) return
@@ -91,12 +96,14 @@ export function DeskHome({ agency, brand, clients, trips, replies, unavailable }
 
   async function commit() {
     if (busy || link) return
-    if (!person.id && !person.phone.trim() && !person.email.trim()) return tell('Indica un numero di telefono o un indirizzo email.')
+    if (!validPrice(price)) return tell('Inserisci un totale maggiore di zero.')
+    if (!person.name.trim() || !hasContact(person)) return tell('Indica il destinatario e almeno un recapito valido.')
+    if (!confirmSharing(missing)) return
     wait(true)
     try {
       const result = await createProposal(agency, ids.current.request, {
         ...person, id: person.id || ids.current.client, existing: !!person.id,
-      }, { ...draft, brand, confirmation: approval, amount: price, people: Number(people) })
+      }, body)
       if (!result.token) return tell(result.error || 'Impossibile salvare la proposta.')
       setContact(result.client)
       share(location.origin + '/proposta#' + result.token)
@@ -177,48 +184,53 @@ export function DeskHome({ agency, brand, clients, trips, replies, unavailable }
         onCancel={e => { if (busy) e.preventDefault() }}>
         <div className="flex items-center justify-between">
           <h2 id="share-title">{paths[approval ? 0 : 1].title}</h2>
-          <button disabled={busy} aria-label="Chiudi" onClick={() => dialog.current?.close()}><X /></button>
+          <div className="flex items-center gap-2">
+            {!link && <ProposalLock locked={locked} busy={busy} toggle={() => lock(!locked)} />}
+            <button disabled={busy} aria-label="Chiudi" onClick={() => dialog.current?.close()}><X /></button>
+          </div>
         </div>
         {source && (source.pdf
           ? <iframe title="Documento originale" src={source.url} className="w-full h-72" />
           : <img className="max-h-64 mx-auto" src={source.url} alt="Documento originale" />)}
         <div className="compose">
-          <form onSubmit={e => { e.preventDefault(); if (!link) commit() }}>
+          <form noValidate onSubmit={e => { e.preventDefault(); if (!link) commit() }}>
             {link ? (
-              <ProposalShare key={link} link={link} title={draft.title} agency={brand.name}
+              <ProposalShare key={link} link={link} title={body.title} agency={brand.name}
                 confirmation={approval} phone={contact.phone} email={contact.email} />
-            ) : <fieldset disabled={busy}>
-              <label className="mt-4 block">Titolo
-                <input required maxLength={150} value={draft.title} onChange={e => change({title:e.target.value})} />
-              </label>
-              <label>Programma
-                {approval && <small className="block">Inizia ogni giornata con “Giorno 1”, “Giorno 2” e così via per creare sezioni espandibili.</small>}
-                <textarea required rows={5} maxLength={6000} ref={program} value={draft.program}
-                  onChange={e => change({program:e.target.value})} />
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <label>Partecipanti
-                  <input type="number" min="1" max="999" required value={people} onChange={e => setPeople(e.target.value)} />
+            ) : <>
+              <fieldset disabled={busy || locked}>
+                <label className="mt-4 block">Titolo
+                  <input maxLength={150} value={draft.title} onChange={e => change({title:e.target.value})} />
                 </label>
-                <label>Totale viaggio (€)
-                  <input required inputMode="decimal" pattern="[0-9]{1,8}([.,][0-9]{1,2})?" placeholder="Importo"
-                    value={amount} onChange={e => setAmount(e.target.value)} />
+                <label>Programma
+                  {approval && <small className="block">Inizia ogni giornata con “Giorno 1”, “Giorno 2” e così via per creare sezioni espandibili.</small>}
+                  <textarea rows={5} maxLength={6000} ref={program} value={draft.program}
+                    onChange={e => change({program:e.target.value})} />
                 </label>
-              </div>
-              <ProposalPhoto title={draft.title} value={draft.photo} onChange={photo => change({photo})} />
-              <details className="proposal-extra">
-                <summary>Servizi inclusi ed esclusioni · facoltativo</summary>
-                <label>Servizi inclusi
-                  <textarea rows={2} maxLength={6000} value={draft.included} onChange={e => change({included:e.target.value})} />
+                <div className="grid grid-cols-2 gap-3">
+                  <label>Partecipanti
+                    <input type="number" min="1" max="999" value={people} onChange={e => setPeople(e.target.value)} />
+                  </label>
+                  <label>Totale viaggio (€)
+                    <input required inputMode="decimal" pattern="[0-9]{1,8}([.,][0-9]{1,2})?" placeholder="Importo"
+                      value={amount} onChange={e => setAmount(e.target.value)} />
+                  </label>
+                </div>
+                <ProposalPhoto title={draft.title} value={draft.photo} onChange={photo => change({photo})} />
+                <details className="proposal-extra">
+                  <summary>Servizi inclusi ed esclusioni · facoltativo</summary>
+                  <label>Servizi inclusi
+                    <textarea rows={2} maxLength={6000} value={draft.included} onChange={e => change({included:e.target.value})} />
+                  </label>
+                  <label>Esclusioni e supplementi
+                    <textarea rows={2} maxLength={6000} value={draft.excluded} onChange={e => change({excluded:e.target.value})} />
+                  </label>
+                </details>
+                <label>Valida fino al
+                  <input type="date" value={draft.expires} onChange={e => change({expires:e.target.value})} />
                 </label>
-                <label>Esclusioni e supplementi
-                  <textarea rows={2} maxLength={6000} value={draft.excluded} onChange={e => change({excluded:e.target.value})} />
-                </label>
-              </details>
-              <label>Valida fino al
-                <input type="date" required value={draft.expires} onChange={e => change({expires:e.target.value})} />
-              </label>
-              <div className="proposal-person">
+              </fieldset>
+              <fieldset disabled={busy} className="proposal-person">
                 <label>Destinatario
                   <input required maxLength={80} autoComplete="off" placeholder="Cerca nel CRM o scrivi il nome del cliente"
                     value={person.name} onChange={e => setPerson({name:e.target.value,id:'',email:'',phone:''})} />
@@ -234,17 +246,19 @@ export function DeskHome({ agency, brand, clients, trips, replies, unavailable }
                   <input aria-label="Email" placeholder="Email" type="email" maxLength={254} value={person.email}
                     onChange={e => setPerson({...person,email:e.target.value})} />
                 </>}
-              </div>
-              <button className="solid proposal-submit" disabled={busy} type="submit">
+              </fieldset>
+              {!validPrice(price) && <p role="status" className="text-sm font-medium text-red-800">
+                {locked ? 'Sblocca le modifiche con il lucchetto in alto per inserire il totale.' : 'Inserisci un totale maggiore di zero, con al massimo due decimali.'}
+              </p>}
+              <button className="solid proposal-submit" disabled={busy || !validPrice(price)} type="submit">
                 {busy ? 'Salvataggio…' : approval ? 'Condividi proposta' : 'Condividi programma'} <ArrowRight />
               </button>
-            </fieldset>}
+            </>}
             <p role="status">{message}</p>
           </form>
           <div className="screen">
             <small>ANTEPRIMA CLIENTE</small>
-            <ProposalCard preview data={{...draft, brand, title: draft.title || 'Il tuo viaggio',
-              amount: Number.isFinite(price) ? price : 0, people: Number(people) || 2, confirmation: approval}} />
+            <ProposalCard preview data={body} />
           </div>
         </div>
       </dialog>

@@ -21,7 +21,7 @@ export function ProposalPhoto({title, value, onChange}: {
       </div>
       <details open={custom || undefined}>
         <summary>Usa un’altra foto</summary>
-        <input aria-label="Indirizzo della foto" type="url" pattern="https://.+" maxLength={1800}
+        <input aria-label="Indirizzo della foto" type="text" inputMode="url" maxLength={1800}
           placeholder="https://…" value={custom ? value : ''} onChange={e => onChange(e.target.value)} />
       </details>
     </div>

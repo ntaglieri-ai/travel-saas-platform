@@ -1,4 +1,5 @@
 'use server'
+import { validPrice, prepareProposal, hasContact } from '@/lib/proposal-fields'
 import { staffContext } from '@/lib/staff'
 import { getServerSupabase } from '@/lib/supabase-server'
 import type { Proposal } from './card'
@@ -6,6 +7,10 @@ import type { Proposal } from './card'
 export async function publish(agency: string, request: string, body: Proposal | null) {
   const s = await staffContext()
   if (!s || s.agency.id !== agency) return { error: true }
+  if (body) {
+    if (!validPrice(body.amount)) return { error: true }
+    body = prepareProposal(body).body
+  }
   if (body?.confirmation) {
     const { error } = await s.db.from('vd_pending_replies').select('request_id').eq('agency_id', agency).limit(1)
     if (error) return { error: true }
@@ -42,28 +47,23 @@ export async function createProposal(agency: string, requestId: string, recipien
   const s = await staffContext()
   if (!s || s.agency.id !== agency) return { error: 'Sessione cambiata. Riapri la Home.' }
   const uuid = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
-  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date())
-  if (!uuid.test(requestId) || !uuid.test(recipient.id) ||
-      !body.title.trim() || body.title.length > 150 || !body.program.trim() ||
-      !Number.isInteger(body.people) || body.people < 1 || body.people > 999 ||
-      !Number.isFinite(body.amount) || body.amount <= 0 || body.amount > 99999999.99 ||
-      Math.abs(body.amount * 100 - Math.round(body.amount * 100)) > 0.00001 ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(body.expires) || body.expires < today ||
-      !Number.isFinite(Date.parse(body.expires)) || Date.parse(body.expires) > Date.parse(today) + 365 * 86400000 ||
+  if (!validPrice(body.amount)) return { error: 'Inserisci un totale maggiore di zero con al massimo due decimali.' }
+  body = prepareProposal(body).body
+  if (!uuid.test(requestId) || !uuid.test(recipient.id) || body.title.length > 150 ||
       JSON.stringify(body).length > 23000)
-    return { error: 'Controlla titolo, programma, partecipanti, totale e validità della proposta.' }
+    return { error: 'Verifica i dati e la lunghezza della proposta.' }
   const { db } = s
   const id = recipient.id
   if (!recipient.existing) {
     const name = recipient.name.trim(), email = recipient.email.trim(), phone = recipient.phone.trim()
-    if (!name || name.length > 80 || (!email && !phone) || phone.length > 40 || email.length > 254 ||
+    if (!name || name.length > 80 || !hasContact(recipient) || phone.length > 40 || email.length > 254 ||
         (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))
       return { error: 'Indica nome e almeno un recapito valido.' }
     const result = await db.from('vd_clients').insert({id, agency_id: agency, name, email: email || null, phone: phone || null})
     if (result.error && result.error.code !== '23505') return { error: 'Impossibile salvare il cliente.' }
   }
   const { data: client } = await db.from('vd_clients').select('name,phone,email').eq('agency_id', agency).eq('id', id).single()
-  if (!client || (!recipient.existing && (client.name !== recipient.name.trim() ||
+  if (!client || !hasContact(client) || (!recipient.existing && (client.name !== recipient.name.trim() ||
       (client.phone ?? '') !== recipient.phone.trim() || (client.email ?? '') !== recipient.email.trim())))
     return { error: 'Verifica il destinatario nel CRM prima di riprovare.' }
   const row = { id: requestId, agency_id: agency, client_id: id, subject: body.title.trim(),

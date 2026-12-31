@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation'
 import { ProposalCard, type Proposal, type Brand } from '@/app/proposta/card'
 import { publish } from '@/app/proposta/actions'
 import { ProposalPhoto } from './proposal-photo'
+import { ProposalLock } from './proposal-lock'
+import { prepareProposal, confirmSharing, validPrice } from '@/lib/proposal-fields'
 import { ProposalShare } from './proposal-share'
 import { quote, type Offer } from '@/lib/catalog'
 
@@ -23,6 +25,7 @@ export function ProposalEditor({ digital = false, brand, today, offer, saved, ag
   const ref = useRef<HTMLDialogElement>(null)
   const router = useRouter()
   const [origin, setOrigin] = useState('')
+  const [locked, lock] = useState(!!request)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [token, setToken] = useState(saved?.token)
@@ -52,13 +55,19 @@ export function ProposalEditor({ digital = false, brand, today, offer, saved, ag
   ] as const
   async function save(revoke = false) {
     if (!agency || !request || busy) return
+    const { body, missing } = prepareProposal(draft)
+    if (!revoke && (!validPrice(draft.amount) || !confirmSharing(missing))) return
     setBusy(true)
     setMsg('')
     try {
-      const result = await publish(agency, request.id, revoke ? null : draft)
+      const result = await publish(agency, request.id, revoke ? null : body)
       if (result.error) throw new Error()
       setToken(result.token || undefined)
-      setSnapshot(revoke ? '' : JSON.stringify(draft))
+      if (!revoke) {
+        setDraft(body)
+        lock(true)
+      }
+      setSnapshot(revoke ? '' : JSON.stringify(body))
       setMsg(revoke ? 'Link revocato.' : 'Link creato. Nessun messaggio inviato.')
       router.refresh()
     } catch {
@@ -72,6 +81,7 @@ export function ProposalEditor({ digital = false, brand, today, offer, saved, ag
       <button
         className="underline"
         onClick={() => {
+          lock(!!request)
           setOrigin(location.origin)
           ref.current?.showModal()
         }}
@@ -88,14 +98,15 @@ export function ProposalEditor({ digital = false, brand, today, offer, saved, ag
           <button className="underline md:hidden" onClick={() => setMobile(!mobile)}>
             {mobile ? 'Modifica' : 'Anteprima'}
           </button>
+          {request && <ProposalLock locked={locked} busy={busy} toggle={() => lock(!locked)} />}
           <button onClick={() => ref.current?.close()}>Chiudi ×</button>
         </div>
         <div className="grid items-start gap-6 p-5 md:grid-cols-2">
-          <form
+          <form noValidate
             className={(mobile ? 'hidden' : 'grid') + ' gap-4 md:grid'}
             onSubmit={(e) => {
               e.preventDefault()
-              if (!token || dirty) save()
+              if (!token || dirty || draft.expires < today) save()
             }}
           >
             <p className="text-sm">
@@ -103,7 +114,7 @@ export function ProposalEditor({ digital = false, brand, today, offer, saved, ag
                 ? 'Chiunque abbia il link potrà leggere questa proposta. Evita dati personali. Le note interne restano nel CRM.'
                 : 'Esempio temporaneo. Modifica i dettagli per vedere la proposta che riceverebbe il cliente.'}
             </p>
-            <fieldset disabled={busy} className="grid min-w-0 gap-3">
+            <fieldset disabled={busy || locked} className="grid min-w-0 gap-3">
               {request && (
                 <label className="grid gap-1 text-sm font-medium">
                   Risposta del cliente
@@ -158,7 +169,6 @@ export function ProposalEditor({ digital = false, brand, today, offer, saved, ag
                       className="rounded-lg border bg-white p-2"
                       rows={key === 'program' ? 5 : 2}
                       maxLength={6000}
-                      required={key === 'program'}
                       value={draft[key] || ''}
                       onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
                     />
@@ -167,7 +177,6 @@ export function ProposalEditor({ digital = false, brand, today, offer, saved, ag
                       className="min-w-0 rounded-lg border bg-white p-2"
                       type={key === 'expires' ? 'date' : 'text'}
                       min={key === 'expires' ? today : undefined}
-                      required
                       maxLength={key === 'title' ? 150 : 1800}
                       value={draft[key]}
                       onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
@@ -184,12 +193,13 @@ export function ProposalEditor({ digital = false, brand, today, offer, saved, ag
                     precedente.
                   </p>
                 )}
-                {(!token || dirty || draft.expires < today) && <button type="submit" className="btn-primary" disabled={busy}>
+                {!validPrice(draft.amount) && <p role="status">Inserisci un totale maggiore di zero nella pratica.</p>}
+                {(!token || dirty || draft.expires < today) && <button type="submit" className="btn-primary" disabled={busy || !validPrice(draft.amount)}>
                   {token ? 'Aggiorna e condividi' : draft.confirmation ? 'Condividi proposta' : 'Condividi programma'}
                 </button>}
                 {token && (
                   <>
-                    {!busy && !dirty && draft.expires >= today && (
+                    {validPrice(draft.amount) && !busy && !dirty && draft.expires >= today && (
                       <ProposalShare key={link} link={link} title={draft.title} agency={brand.name}
                         confirmation={!!draft.confirmation} phone={phone} email={email} />
                     )}
