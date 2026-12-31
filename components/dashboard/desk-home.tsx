@@ -6,13 +6,14 @@ import { ClientForm } from './client-form'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ProposalCard, type Brand } from '@/app/proposta/card'
-import { publish } from '@/app/proposta/actions'
+import { ProposalPhoto } from './proposal-photo'
+import { createProposal } from '@/app/proposta/actions'
 import { itDate } from '@/lib/desk'
 
 type Props = {
   agency: string
   brand: Brand
-  requests: { id: string; people: number; subject: string; amount: number | null; client: string; phone?: string | null; email?: string | null }[]
+  clients: { id: string; name: string; phone?: string | null; email?: string | null }[]
   trips: { id: string; destination: string; client_name: string; date: string }[]
   replies: number
   unavailable: boolean
@@ -22,7 +23,7 @@ const paths = [
   { title: 'Proposta di viaggio', description: 'Invia programma e costi. Il cliente può accettare la proposta o chiedere modifiche.' },
   { title: 'Programma di viaggio', description: 'Condividi itinerario e servizi inclusi, senza richiedere una conferma.' },
 ]
-export function DeskHome({ agency, brand, requests, trips, replies, unavailable }: Props) {
+export function DeskHome({ agency, brand, clients, trips, replies, unavailable }: Props) {
   const router = useRouter()
   const dialog = useRef<HTMLDialogElement>(null)
   const files = useRef<(HTMLInputElement | null)[]>([])
@@ -32,7 +33,11 @@ export function DeskHome({ agency, brand, requests, trips, replies, unavailable 
   const [busy, wait] = useState(false)
   const [over, hover] = useState(-1)
   const [message, tell] = useState('')
-  const [target, choose] = useState('')
+  const [people, setPeople] = useState('2')
+  const [amount, setAmount] = useState('')
+  const [person, setPerson] = useState({ name: '', phone: '', email: '', id: '' })
+  const ids = useRef({ client: '', request: '' })
+  const [contact, setContact] = useState<{phone?: string; email?: string}>({})
   const [link, share] = useState('')
   const [source, show] = useState<{ url: string; pdf: boolean } | null>(null)
   useEffect(() => () => { if (source) URL.revokeObjectURL(source.url) }, [source])
@@ -41,7 +46,9 @@ export function DeskHome({ agency, brand, requests, trips, replies, unavailable 
     window.addEventListener('focus', refresh)
     return () => window.removeEventListener('focus', refresh)
   }, [router])
-  const request = requests.find(r => r.id === target)
+  const matches = !person.id && person.name.trim() ? clients.filter(c =>
+    [c.name,c.email,c.phone].some(v => v?.toLowerCase().includes(person.name.trim().toLowerCase()))).slice(0,5) : []
+  const price = Number(amount.replace(',', '.'))
   function change(values: Partial<typeof empty>) {
     set({ ...draft, ...values })
     tell('')
@@ -50,7 +57,10 @@ export function DeskHome({ agency, brand, requests, trips, replies, unavailable 
   function open(approval: boolean, paste = false, title = '') {
     setApproval(approval)
     set({ ...empty, title, expires: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10) })
-    choose('')
+    ids.current = { client: crypto.randomUUID(), request: crypto.randomUUID() }
+    setPerson({ name: '', phone: '', email: '', id: '' })
+    setAmount('')
+    setPeople('2')
     share('')
     tell('')
     show(null)
@@ -67,7 +77,7 @@ export function DeskHome({ agency, brand, requests, trips, replies, unavailable 
       try {
         const text = await f.text()
         set((d) => ({ ...d, program: text }))
-        tell('Testo importato. Controlla eventuali dati riservati.')
+        tell('')
       } catch {
         tell('Lettura non riuscita. Incolla il testo.')
       } finally {
@@ -80,15 +90,17 @@ export function DeskHome({ agency, brand, requests, trips, replies, unavailable 
   }
 
   async function commit() {
-    if (busy || !request || request.amount == null) return
-    if (!window.confirm('Il nuovo link sostituirà quello eventualmente già condiviso. Procedere?')) return
+    if (busy || link) return
+    if (!person.id && !person.phone.trim() && !person.email.trim()) return tell('Indica un numero di telefono o un indirizzo email.')
     wait(true)
     try {
-      const result = await publish(agency, target, {
-        ...draft, brand, confirmation: approval, amount: request.amount, people: request.people,
-      })
-      if (!result.token) return tell('Link non disponibile. Verifica scadenza, dati e stato della pratica.')
+      const result = await createProposal(agency, ids.current.request, {
+        ...person, id: person.id || ids.current.client, existing: !!person.id,
+      }, { ...draft, brand, confirmation: approval, amount: price, people: Number(people) })
+      if (!result.token) return tell(result.error || 'Impossibile salvare la proposta.')
+      setContact(result.client)
       share(location.origin + '/proposta#' + result.token)
+      dialog.current?.scrollTo({top: 0})
       router.refresh()
       tell('')
     } catch {
@@ -116,7 +128,7 @@ export function DeskHome({ agency, brand, requests, trips, replies, unavailable 
           <input hidden ref={el => { files.current[i] = el }} type="file" accept=".txt,.md,.png,.jpg,.jpeg,.webp,.pdf"
             onChange={e => { ingest(i === 0, e.target.files?.[0]); e.target.value = '' }} />
           {i === 0
-            ? <Link href="/dashboard/clienti?stato=Preventivo&conferma=1">Usa un preventivo esistente <ArrowRight /></Link>
+            ? <Link href="/dashboard/proposte">Apri CRM proposte <ArrowRight /></Link>
             : <Link href="/dashboard/itinerari?nuovo=1">Crea l’app di viaggio <ArrowRight /></Link>}
         </section>
       ))}
@@ -172,16 +184,10 @@ export function DeskHome({ agency, brand, requests, trips, replies, unavailable 
           : <img className="max-h-64 mx-auto" src={source.url} alt="Documento originale" />)}
         <div className="compose">
           <form onSubmit={e => { e.preventDefault(); if (!link) commit() }}>
-            <fieldset disabled={busy}>
-              <label>Preventivo del cliente
-                <select required value={target} onChange={e => { choose(e.target.value); share(''); tell('') }}>
-                  <option value="">Seleziona un preventivo…</option>
-                  {requests.map(r => <option disabled={r.amount == null} key={r.id} value={r.id}>
-                    {r.client} · {r.subject} · {r.people} pers. · {r.amount == null ? 'Totale mancante' : r.amount + ' €'}
-                  </option>)}
-                </select>
-              </label>
-              <Link href="/dashboard/clienti" target="_blank" rel="noreferrer" className="underline">Gestisci i preventivi nel CRM ↗</Link>
+            {link ? (
+              <ProposalShare key={link} link={link} title={draft.title} agency={brand.name}
+                confirmation={approval} phone={contact.phone} email={contact.email} />
+            ) : <fieldset disabled={busy}>
               <label className="mt-4 block">Titolo
                 <input required maxLength={150} value={draft.title} onChange={e => change({title:e.target.value})} />
               </label>
@@ -190,32 +196,55 @@ export function DeskHome({ agency, brand, requests, trips, replies, unavailable 
                 <textarea required rows={5} maxLength={6000} ref={program} value={draft.program}
                   onChange={e => change({program:e.target.value})} />
               </label>
-              <label>Servizi inclusi
-                <textarea rows={2} maxLength={6000} value={draft.included} onChange={e => change({included:e.target.value})} />
-              </label>
-              <label>Esclusioni e supplementi
-                <textarea rows={2} maxLength={6000} value={draft.excluded} onChange={e => change({excluded:e.target.value})} />
-              </label>
-              <label>Foto di copertina (URL HTTPS)
-                <input type="url" pattern="https://.+" maxLength={1800} value={draft.photo} onChange={e => change({photo:e.target.value})} />
-              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label>Partecipanti
+                  <input type="number" min="1" max="999" required value={people} onChange={e => setPeople(e.target.value)} />
+                </label>
+                <label>Totale viaggio (€)
+                  <input required inputMode="decimal" pattern="[0-9]{1,8}([.,][0-9]{1,2})?" placeholder="Importo"
+                    value={amount} onChange={e => setAmount(e.target.value)} />
+                </label>
+              </div>
+              <ProposalPhoto title={draft.title} value={draft.photo} onChange={photo => change({photo})} />
+              <details className="proposal-extra">
+                <summary>Servizi inclusi ed esclusioni · facoltativo</summary>
+                <label>Servizi inclusi
+                  <textarea rows={2} maxLength={6000} value={draft.included} onChange={e => change({included:e.target.value})} />
+                </label>
+                <label>Esclusioni e supplementi
+                  <textarea rows={2} maxLength={6000} value={draft.excluded} onChange={e => change({excluded:e.target.value})} />
+                </label>
+              </details>
               <label>Valida fino al
                 <input type="date" required value={draft.expires} onChange={e => change({expires:e.target.value})} />
               </label>
-              <small>{approval ? 'Chi riceve il link può accettare o chiedere modifiche una sola volta.' : 'Chi riceve il link può solo consultare il programma e i costi.'}</small>
-              {!link ? <button className="solid mt-3" disabled={!request || busy} type="submit">
-                {busy ? 'Creazione…' : approval ? 'Crea link per l’approvazione' : 'Crea link con i dettagli del viaggio'}
-              </button> : request ? (
-                <ProposalShare key={link} link={link} title={draft.title} agency={brand.name}
-                  confirmation={approval} phone={request.phone} email={request.email} />
-              ) : <p role="alert">La pratica non è più disponibile.</p>}
-            </fieldset>
+              <div className="proposal-person">
+                <label>Destinatario
+                  <input required maxLength={80} autoComplete="off" placeholder="Cerca nel CRM o scrivi il nome del cliente"
+                    value={person.name} onChange={e => setPerson({name:e.target.value,id:'',email:'',phone:''})} />
+                </label>
+                {matches.map(c => <button key={c.id} type="button" onClick={() =>
+                  setPerson({id:c.id,name:c.name,email:c.email ?? '',phone:c.phone ?? ''})}>
+                  {c.name} · {c.email || c.phone}
+                </button>)}
+                {person.id ? <small>{[person.phone,person.email].filter(Boolean).join(' · ')}</small> : <>
+                  <small>Per un nuovo cliente basta un recapito.</small>
+                  <input aria-label="Telefono" placeholder="Telefono" type="tel" maxLength={40} value={person.phone}
+                    onChange={e => setPerson({...person,phone:e.target.value})} />
+                  <input aria-label="Email" placeholder="Email" type="email" maxLength={254} value={person.email}
+                    onChange={e => setPerson({...person,email:e.target.value})} />
+                </>}
+              </div>
+              <button className="solid proposal-submit" disabled={busy} type="submit">
+                {busy ? 'Salvataggio…' : approval ? 'Condividi proposta' : 'Condividi programma'} <ArrowRight />
+              </button>
+            </fieldset>}
             <p role="status">{message}</p>
           </form>
           <div className="screen">
             <small>ANTEPRIMA CLIENTE</small>
             <ProposalCard preview data={{...draft, brand, title: draft.title || 'Il tuo viaggio',
-              amount: request?.amount ?? 0, people: request?.people ?? 2, confirmation: approval}} />
+              amount: Number.isFinite(price) ? price : 0, people: Number(people) || 2, confirmation: approval}} />
           </div>
         </div>
       </dialog>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { isMatis } from '@/lib/matis'
 import { MatisProposal } from './matis-proposal'
+import { proposalPhotos } from '@/lib/proposal-photos'
 import { euros } from '@/lib/catalog'
 import { normalizeHex } from '@/lib/agency'
 import { itDate, secureUrl, waLink } from '@/lib/desk'
@@ -40,7 +41,7 @@ export function ProposalCard({
 }) {
   const b = p.brand
   const color = normalizeHex(b.color) || '#103750'
-  const photo = secureUrl(p.photo),
+  const photo = secureUrl(p.photo) || (isMatis(b.name) ? proposalPhotos(p.title)[0]?.url : undefined),
     logo = secureUrl(b.logo ?? '')
   const message = 'Vorrei maggiori informazioni sulla proposta ' + p.title
   const contact =
@@ -124,7 +125,7 @@ export function ProposalCard({
             </section>
           ) : null,
         )}
-        {mode !== 2 && (
+        {mode !== 2 && (!preview || p.amount > 0) && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-5">
             <span>{mode === 0 ? 'Quota a persona' : 'Totale del viaggio'}</span>
             <strong className="text-2xl">{euros(p.amount)}</strong>

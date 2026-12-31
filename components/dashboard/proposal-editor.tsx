@@ -3,6 +3,7 @@ import { useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { ProposalCard, type Proposal, type Brand } from '@/app/proposta/card'
 import { publish } from '@/app/proposta/actions'
+import { ProposalPhoto } from './proposal-photo'
 import { ProposalShare } from './proposal-share'
 import { quote, type Offer } from '@/lib/catalog'
 
@@ -44,7 +45,6 @@ export function ProposalEditor({ digital = false, brand, today, offer, saved, ag
   const link = origin + '/proposta#' + token
   const fields = [
     ['title', 'Titolo'],
-    ['photo', 'Foto di copertina (URL HTTPS)'],
     ['program', 'Programma'],
     ['included', 'Servizi inclusi · uno per riga'],
     ['excluded', 'Esclusioni e supplementi'],
@@ -95,7 +95,7 @@ export function ProposalEditor({ digital = false, brand, today, offer, saved, ag
             className={(mobile ? 'hidden' : 'grid') + ' gap-4 md:grid'}
             onSubmit={(e) => {
               e.preventDefault()
-              save()
+              if (!token || dirty) save()
             }}
           >
             <p className="text-sm">
@@ -146,6 +146,7 @@ export function ProposalEditor({ digital = false, brand, today, offer, saved, ag
                 </label>
               </div>
               {request && <small>Modifica partecipanti e totale nella pratica.</small>}
+              <ProposalPhoto title={draft.title} value={draft.photo || ''} onChange={photo => setDraft({ ...draft, photo })} />
               {fields.map(([key, label]) => (
                 <label key={key} className="grid gap-1 text-sm font-medium">
                   {label}
@@ -164,10 +165,9 @@ export function ProposalEditor({ digital = false, brand, today, offer, saved, ag
                   ) : (
                     <input
                       className="min-w-0 rounded-lg border bg-white p-2"
-                      type={key === 'expires' ? 'date' : key === 'photo' ? 'url' : 'text'}
-                      pattern={key === 'photo' ? 'https://.+' : undefined}
+                      type={key === 'expires' ? 'date' : 'text'}
                       min={key === 'expires' ? today : undefined}
-                      required={key !== 'photo'}
+                      required
                       maxLength={key === 'title' ? 150 : 1800}
                       value={draft[key]}
                       onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
@@ -178,15 +178,15 @@ export function ProposalEditor({ digital = false, brand, today, offer, saved, ag
             </fieldset>
             {request && (
               <>
-                {token && (
+                {token && (dirty || draft.expires < today) && (
                   <p>
                     {draft.expires < today ? 'Verifica la scadenza. ' : ''}Creare un nuovo link disattiva il
                     precedente.
                   </p>
                 )}
-                <button type="submit" className="btn-primary" disabled={busy}>
-                  {token ? 'Sostituisci link' : draft.confirmation ? 'Crea link di conferma' : 'Crea link alla proposta'}
-                </button>
+                {(!token || dirty || draft.expires < today) && <button type="submit" className="btn-primary" disabled={busy}>
+                  {token ? 'Aggiorna e condividi' : draft.confirmation ? 'Condividi proposta' : 'Condividi programma'}
+                </button>}
                 {token && (
                   <>
                     {!busy && !dirty && draft.expires >= today && (

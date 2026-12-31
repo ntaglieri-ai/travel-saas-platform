@@ -116,22 +116,29 @@
     svg { width: 18px; color: #12755e; }
     .lucide-minus { color: #af4239; }
   }
-  .mt-total {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    column-gap: 12px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--mt-border);
-    font-size: 14px;
-    strong { font-size: 24px; letter-spacing: -.035em; }
+  &[data-preview="true"] .mt-content { grid-template-columns: minmax(0, 1fr); }
+  .mt-gallery {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 8px;
+    background: white;
+    padding: 12px 14px 0;
   }
+  .mt-gallery button {
+    overflow: hidden;
+    border-radius: 9px;
+    padding: 0;
+    height: clamp(54px, 12cqw, 108px);
+    border: 2px solid transparent;
+  }
+  .mt-gallery button[aria-pressed=true] { border-color: #0a3854; }
+  .mt-gallery img { width: 100%; height: 100%; object-fit: cover; }
+  .mt-credit { display: block; margin-top: 12px; font-size: 11px; color: #546b82; }
   .mt-response {
     display: grid;
     gap: 14px;
     padding: 0;
-    margin: 18px 0 0;
+    margin: 0;
     color: #0a3854;
     p { color: #415e70; font-size: 14px; margin: 0; }
     .mt-receipt { background: #e5f6ef; color: #135c4a; border-radius: 10px; padding: 16px; }

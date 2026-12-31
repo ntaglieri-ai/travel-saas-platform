@@ -1,6 +1,7 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { proposalPhotos } from '@/lib/proposal-photos'
+import { useState, type ReactNode } from 'react'
 import { CalendarDays, Check, ChevronDown, MessageCircle, Minus, UsersRound } from 'lucide-react'
 import { MatisMark } from '@/components/dashboard/matis-mark'
 import { euros } from '@/lib/catalog'
@@ -16,12 +17,15 @@ export function MatisProposal({ data, photo, contact, preview, children }: {
   preview: boolean
   children?: ReactNode
 }) {
+  const photos = proposalPhotos(data.title, photo)
+  const [picked, pick] = useState('')
+  const cover = photos.find(p => p.url === picked) ?? photos[0]
   const sections = itinerary(data.program)
   const services = [data.included, data.excluded].map(value =>
     (value || '').split('\n').map(line => line.trim()).filter(Boolean))
   const people = data.people === 1 ? '1 persona' : data.people + ' persone'
   return (
-    <article className="mt-proposal">
+    <article className="mt-proposal" data-preview={preview}>
       <header>
         <MatisMark />
         {contact && <a aria-disabled={preview} href={preview ? undefined : contact} rel="noreferrer">
@@ -29,17 +33,23 @@ export function MatisProposal({ data, photo, contact, preview, children }: {
         </a>}
       </header>
       <div className="mt-cover">
-        {photo && <img key={photo} src={photo} alt="" referrerPolicy="no-referrer"
+        {cover && <img key={cover.url} src={cover.url} alt={cover.label} referrerPolicy="no-referrer"
           onError={e => { e.currentTarget.hidden = true }} />}
         <div>
           <span>La tua proposta di viaggio</span>
           <h1>{data.title}</h1>
         </div>
       </div>
+      {photos.length > 1 && <div className="mt-gallery">
+        {photos.map(p => <button key={p.url} type="button" aria-label={p.label} title={p.credit}
+          aria-pressed={p.url === cover?.url} onClick={() => pick(p.url)}>
+          <img src={p.url.replace('w=1600', 'w=320')} alt="" referrerPolicy="no-referrer" />
+        </button>)}
+      </div>}
       <div className="mt-facts">
         <span><UsersRound />{people}</span>
         <span><CalendarDays />Valida fino al {itDate(data.expires)}</span>
-        <div>Totale viaggio <strong>{euros(data.amount)}</strong></div>
+        {(!preview || data.amount > 0) && <div>Totale viaggio <strong>{euros(data.amount)}</strong></div>}
       </div>
       <div className="mt-content">
         <div>
@@ -64,23 +74,9 @@ export function MatisProposal({ data, photo, contact, preview, children }: {
             ))}
           </section>}
         </div>
-        <aside>
-          <div className="mt-total">
-            <span>Totale per {people}</span>
-            <strong>{euros(data.amount)}</strong>
-          </div>
-          {preview ? (
-            <section className="mt-response">
-              <h2>La tua risposta</h2>
-              <p>Puoi rispondere una sola volta. La prenotazione richiede la conferma dell’agenzia.</p>
-              <div className="mt-options">
-                <button type="button" disabled>Accetto la proposta</button>
-                <button type="button" disabled>Chiedo modifiche</button>
-              </div>
-            </section>
-          ) : children}
-        </aside>
+        {!preview && children && <aside>{children}</aside>}
       </div>
+      {cover?.credit && <small className="mt-credit">Foto · {cover.credit}</small>}
     </article>
   )
 }
